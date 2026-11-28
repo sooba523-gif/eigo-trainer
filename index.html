@@ -41,6 +41,17 @@ ol{padding-left:22px;margin:6px 0}
 ol li{font-size:14px;margin:4px 0;cursor:pointer}
 ol li.cur{color:var(--acc);font-weight:700}
 .hide{display:none}
+.bpBox{padding:4px 0}
+.bpFlow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;margin:6px 0}
+.bpW{display:inline-flex;flex-direction:column;align-items:center;padding:2px 3px;border-radius:6px;cursor:pointer}
+.bpW .bw{font-size:15px}.bpW.lv3 .bw{font-weight:800}.bpW.lv1 .bw{opacity:.55;font-size:13px}
+.bpW.nucw{outline:2px solid var(--speak)}
+.bpW .ipa{font-size:11px;color:var(--sub);font-family:"Lucida Sans Unicode","Arial Unicode MS",sans-serif}.bpW .ipa .sv{color:#c0392b}
+.bpW .mv{font-size:13px;font-weight:800}.mv.mu{color:#c0392b}.mv.md{color:var(--acc)}.mv.mp{color:var(--think)}.mv.mf{color:var(--sub)}
+.bpW .bar{width:70%;background:var(--acc);opacity:.5;border-radius:2px;margin-top:2px}
+.bpW .ms{font-size:10px;color:var(--sub)}
+.lk{color:var(--speak);font-weight:900;font-size:18px;align-self:center}.gp{color:#c0392b;font-size:11px;align-self:center}.sp{width:4px}
+.bpPts{margin-top:6px}.bpP{font-size:14px;margin:4px 0;line-height:1.5}
 .deep{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 .wstrip{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .wchip{flex:none;padding:5px 8px;font-size:14px;border-radius:8px}
@@ -242,6 +253,7 @@ a[data-x]{color:var(--acc);text-decoration:underline;cursor:pointer;margin-right
   <div class="seg" id="fastSeg"><button data-x="1.3">1.3</button><button data-x="1.6">1.6</button><button data-x="2">2.0</button><button data-x="2.5">2.5</button></div>
   <div class="fTarget"><span id="fTgt">-</span><span class="small" id="fTgtSub"></span></div>
   <div class="rapText fText" id="fText"></div>
+  <details class="fHintWrap" id="bpWrap" open><summary>🔬 本家の設計図（実測）</summary><div id="bpBox" class="bpBox"></div></details>
   <details class="fHintWrap"><summary>💡 速く言うヒント（タップで開く）</summary><div class="fHints" id="fHints"></div></details>
   <div class="small" style="margin-top:2px">語をタップ＝「ここで詰まった」の印（もう一度で解除）。印は下の詰まりドリルに集まる</div>
   <div class="seg" id="fMicSeg"><button data-m="1">🎙 録音で計測</button><button data-m="0">タップで計測</button></div>
@@ -648,7 +660,7 @@ function renderFast(){const c=chunks[idx];if(!c)return;if(!(mRec&&mRec.state==="
   $("fTgtSub").textContent=fAllMode?"　全文の目標（"+chunks.length+"チャンク）":"　お手本 "+span.toFixed(2)+"秒・"+(syl/tgt).toFixed(1)+"音節/秒";
   const ph=(CUE[S.ex]||{})[idx]||[[0,ws.length-1,""]];const kn=(KANA[S.ex]||{})[idx]||{};
   $("fText").innerHTML=ph.map(([a,b],p)=>'<span class="ph"><span class="phw">'+ws.slice(a,b+1).map((x,k)=>{const i=a+k;const st=fStuck.some(s=>s.x===S.ex&&s.c===idx&&s.i===i);
-    return '<span id="fw'+i+'" data-i="'+i+'" class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+(st?" stuck":"")+'">'+esc(x.w)+'</span>'}).join("")+'</span>'+(kn[p]?'<span class="phk">⚡ '+esc(kn[p])+'</span>':'')+'</span>').join("")+'<span class="breath">（息）</span>';renderHints(ws);
+    return '<span id="fw'+i+'" data-i="'+i+'" class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+(st?" stuck":"")+'">'+esc(x.w)+'</span>'}).join("")+'</span>'+(kn[p]?'<span class="phk">⚡ '+esc(kn[p])+'</span>':'')+'</span>').join("")+'<span class="breath">（息）</span>';renderHints(ws);try{renderBP()}catch(e){}
   $("fText").querySelectorAll(".rw").forEach(s=>s.onclick=()=>{const i=+s.dataset.i;const k=fStuck.findIndex(z=>z.x===S.ex&&z.c===idx&&z.i===i);
     if(k>=0)fStuck.splice(k,1);else fStuck.push({x:S.ex,c:idx,i});fSave();renderFast()});
   const r=(fRec[S.ex]||{})[idx];$("fStat").textContent=r?("ベスト "+r.best.toFixed(2)+"秒・3連続 "+(r.cleared||0).toFixed(1)+"倍"+((r.sx===X&&r.st)?"・連続"+r.st+"回":"")):"記録なし";
@@ -843,6 +855,11 @@ function deepCompare(MX,UX,ws,t0){if(!ws||!ws.length)return;const FM=feats(MX),F
     if(r.weak&&r.dL>4)iss.push({r,s:r.dL/4,k:"強すぎ",cause:"弱い語なのに本家より "+r.dL.toFixed(1)+"dB 大きい",fix:"<b>"+esc(r.w)+"</b> は声を抜いて小さく。強い語との差が英語らしさになる"});
     if(r.strong&&r.dn<0.6)iss.push({r,s:(1-r.dn)*1.5,k:"短すぎ",cause:"強拍が本家の "+r.dn.toFixed(2)+" 倍に潰れている",fix:"<b>"+esc(r.w)+"</b> の強い母音だけは時間を取る。速くするのは弱い語の方"});
     if(r.timbre>1.6&&r.durM>0.08)iss.push({r,s:(r.timbre-1)*0.9,k:"音の形",cause:"音色（声の響きの形）の差がこの語で特に大きい（平均の "+r.timbre.toFixed(1)+" 倍）"+(r.cU&&r.cM?"。響きの重心が本家より"+(r.cU>r.cM*1.15?"高い（息や摩擦が強い・口が横に広い）":r.cU<r.cM*0.85?"低い（こもっている・口が縦に開いていない）":"近い"):""),fix:"<b>"+esc(r.w)+"</b> の音そのものがずれている可能性。下の▶で本家と1語ずつ聞き比べて、口の形を真似る"})});
+  const bpw=(((PACK.BP||{})[S.ex]||{})[idx]||{}).w;
+  if(bpw&&bpw.length===rows.length){for(let i=0;i<rows.length-1;i++){const b=bpw[i];if(!b)continue;const be=Math.min(totM-1,Math.round((ws[i].e-t0)*100));const ub=map[be];
+      const nm=Math.min(totM-1,Math.round(((ws[i+1].s+ws[i+1].e)/2-t0)*100)),ue2=map[nm];let sil=0,run=0,mn=0;for(let k=Math.max(0,ub-4);k<=Math.min(FU.db.length-1,Math.max(ub+6,ue2));k++){const v=FU.db[k]-mxU;mn=Math.min(mn,v);if(v<-35){run++;sil=Math.max(sil,run)}else run=0}
+      if(b[12]&&sil>=8){for(let q=iss.length-1;q>=0;q--)if(iss[q].r===rows[i+1]&&iss[q].k==="長すぎ")iss.splice(q,1);iss.push({r:rows[i],s:0.9,k:"切れている",cause:"本家は "+esc(rows[i].w)+"‿"+esc(rows[i+1].w)+" を途切れずにつなげているのに、ここで声が止まっている",fix:"<b>"+esc(rows[i].w)+"</b> の最後の音を、次の <b>"+esc(rows[i+1].w)+"</b> の頭にくっつけて1語のように"});}
+      if(b[11]&&b[11]>0.15&&mn>-22)iss.push({r:rows[i],s:0.5,k:"間がない",cause:"本家は "+esc(rows[i].w)+" の後に "+b[11].toFixed(2)+"秒 の間を取っている",fix:"<b>"+esc(rows[i].w)+"</b> の後で一瞬止める。次の語が目立つ"})}}
   iss.sort((a,b)=>b.s-a.s);window.__deepTop=iss[0]||null;const top=[];const seen=new Set();for(const x of iss){if(seen.has(x.r.i))continue;seen.add(x.r.i);top.push(x);if(top.length>=3)break}
   const sev=r=>{let s=0;iss.filter(x=>x.r.i===r.i).forEach(x=>s=Math.max(s,x.s));return s};
   deepCtx={rows,ux:UX};
@@ -857,6 +874,36 @@ async function abWord(i){if(!deepCtx)return;const r=deepCtx.rows[i];unlock();sto
   try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}const u=URL.createObjectURL(encodeWav(b));meEl.src=u;meEl.muted=false;meEl.play().catch(()=>{});setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){};if(meUrl)meEl.src=meUrl},4000)}
 $("fModel1").onclick=async()=>{unlock();stop();rapStop();fStopAll();const c=chunks[idx];await loadSrc(S.ex);await playRange(c.s,c.e,1)};
 $("fModelX").onclick=()=>$("fModel").click();
+
+
+/* ---------- 本家の設計図 ---------- */
+const IPA={AA:"ɑ",AE:"æ",AH:"ʌ",AO:"ɔ",AW:"aʊ",AY:"aɪ",B:"b",CH:"tʃ",D:"d",DH:"ð",EH:"ɛ",ER:"ɝ",EY:"eɪ",F:"f",G:"ɡ",HH:"h",IH:"ɪ",IY:"i",JH:"dʒ",K:"k",L:"l",M:"m",N:"n",NG:"ŋ",OW:"oʊ",OY:"ɔɪ",P:"p",R:"r",S:"s",SH:"ʃ",T:"t",TH:"θ",UH:"ʊ",UW:"u",V:"v",W:"w",Y:"j",Z:"z",ZH:"ʒ"};
+const MOUTH={AA:"口を縦に大きく開けた深い「ア」",AE:"口を横に引いたまま大きく開ける「エァ」",AH:"軽く開けた短く暗い「ア」",AO:"唇を少し丸めて縦に開く「オァ」",AW:"「ア」から唇を丸めて「ウ」へ滑らせる",AY:"「ア」から「イ」へ滑らせる",EH:"日本語より少し口を開けた「エ」",ER:"舌先を丸めて浮かせた「アー」",EY:"「エ」から「イ」へ滑らせる",IH:"力を抜いた短い「イ」（エ寄り）",IY:"口を横に引いて張った「イー」",OW:"「オ」から唇を丸めて「ウ」へ",OY:"「オ」から「イ」へ",UH:"唇を軽く丸めた短い「ウ」",UW:"唇を突き出した「ウー」"};
+const MVN={"↗":"上げる","↘":"下げる","∧":"上げて下げる","→":"平ら","・":"—"};
+function toIPA(ph){if(!ph)return "";return ph.split(" ").map(p=>{const m=p.match(/^([A-Z]+)(\d)?$/);if(!m)return p;let s=IPA[m[1]]||m[1];if(m[1]==="AH"&&m[2]==="0")s="ə";if(m[1]==="ER"&&m[2]==="0")s="ɚ";if(m[1]==="IH"&&m[2]==="0")s="ɪ";return m[2]==="1"?"<b class='sv'>ˈ"+s+"</b>":s}).join("")}
+function renderBP(){const box=$("bpBox");if(!box)return;const bp=((PACK.BP||{})[S.ex]||{})[idx];
+  if(!PACK.BP){box.innerHTML='<div class="small">素材パックを新しいものに入れ直すと、本家の設計図が出る。</div><button id="bpRepack">素材パックを入れ直す</button>';$("bpRepack").onclick=repack;return}
+  if(!bp){box.innerHTML='<span class="small">この素材には設計図がない</span>';return}
+  const ws=rapWords()||[];const nucI=ws.findIndex(w=>w.nuc);const W=bp.w;const dbs=W.map(r=>r[6]),dLo=Math.min(...dbs),dHi=Math.max(...dbs);
+  let flow='<div class="bpFlow">';W.forEach((r,i)=>{const [w,ph,nsyl,ds,ms,dur,db,p0,p1,pm,mv,gap,link,sv]=r;const lv=ws[i]?(ws[i].lv||(ws[i].cw?2:1)):2;
+    const h=4+Math.round((db-dLo)/Math.max(1,dHi-dLo)*26);const fw=FW.has(w.toLowerCase());
+    flow+='<span class="bpW lv'+lv+(i===nucI?' nucw':'')+'" data-i="'+i+'"><span class="mv m'+(mv==="↗"?"u":mv==="↘"?"d":mv==="∧"?"p":"f")+'">'+mv+'</span><span class="bw">'+esc(w)+'</span><span class="ipa">'+(fw?toIPA(ph).replace(/<b class='sv'>ˈ(.*?)<\/b>/,'$1'):toIPA(ph))+'</span><span class="bar" style="height:'+h+'px"></span><span class="ms">'+Math.round(dur*1000)+'ms '+(db>=0?'+':'')+db.toFixed(0)+'dB</span></span>';
+    if(i<W.length-1){flow+=link?'<span class="lk">‿</span>':(gap>0.08?'<span class="gp">｜'+gap.toFixed(2)+'s</span>':'<span class="sp"></span>')}});
+  flow+='</div>';
+  const pts=[];
+  if(nucI>=0&&W[nucI]){const r=W[nucI];pts.push("<b>核 "+esc(r[0])+"</b>：声を"+MVN[r[10]]+(r[9]!=null?"（ピーク +"+r[9].toFixed(1)+"半音）":"")+"。強い母音 <b>"+(IPA[r[13]]||"")+"</b> は"+(MOUTH[r[13]]||"")+"、"+Math.round(r[5]*1000)+"ms かける")}
+  const content=W.map((r,i)=>({r,i,lv:ws[i]?(ws[i].lv||(ws[i].cw?2:1)):2})).filter(x=>x.lv>=3&&x.i!==nucI).sort((a,b)=>b.r[5]/b.r[2]-a.r[5]/a.r[2]).slice(0,2);
+  content.forEach(x=>pts.push("<b>"+esc(x.r[0])+"</b>：強拍。母音 <b>"+(IPA[x.r[13]]||"")+"</b>（"+(MOUTH[x.r[13]]||"")+"）、声を"+MVN[x.r[10]]));
+  let run=[];const runs=[];W.forEach((r,i)=>{run.push(r[0]);if(!r[12]){if(run.length>=3)runs.push(run.slice());run=[]}});if(run.length>=3)runs.push(run);
+  runs.slice(0,2).forEach(rn=>pts.push("<b>"+esc(rn.join("‿"))+"</b>：本家は途切れずに一息（語の間の無音ゼロ）"));
+  W.forEach((r,i)=>{if(r[11]&&r[11]>0.12)pts.push("<b>"+esc(r[0])+"</b> の後に "+r[11].toFixed(2)+"秒 の間。次の語を目立たせる・息を吸う位置")});
+  const weak=W.filter((r,i)=>FW.has(r[0].toLowerCase())&&r[5]<0.13).slice(0,5);if(weak.length)pts.push("弱く短い語（実測）："+weak.map(r=>esc(r[0])+" "+Math.round(r[5]*1000)+"ms").join("、")+"。ほぼ一瞬で通過");
+  pts.push("文末は "+bp.fin+"（"+(bp.fin==="↘"?"下げて言い切る":bp.fin==="↗"?"上げて続ける・問いかけ":"平らに")+"）");
+  box.innerHTML='<div class="small">速さ <b>'+bp.r+'</b> 音節/秒　高さの幅 <b>'+bp.rg+'</b> 半音　文末 <b>'+bp.fin+'</b>　間 <b>'+bp.pz+'</b> か所</div>'+flow+
+    '<div class="small" style="margin-top:2px">上の記号＝声の高さの動き　太字の発音記号＝強い母音　棒＝声量　‿＝つなげる　｜＝間。語をタップ＝本家のその語だけ 0.6倍→等速</div>'+
+    '<div class="bpPts"><div class="small"><b>真似のポイント（実測から）</b></div>'+pts.map(p=>'<div class="bpP">・'+p+'</div>').join("")+'</div>';
+  box.querySelectorAll(".bpW").forEach(e=>e.onclick=async()=>{const w=(BEATS[S.ex]||[])[idx][+e.dataset.i];if(!w)return;unlock();stop();rapStop();await loadSrc(S.ex);for(const rt of [0.6,1]){await playRange(w[1]-0.03,w[2]+0.05,rt);await sleep(300)}})}
+async function repack(){const inp=document.createElement("input");inp.type="file";inp.accept=".zip,application/zip";inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const ab=await f.arrayBuffer();openPack(ab);await idbPut("pack",ab);location.reload()}catch(e){alert("読み込めなかった")}};inp.click()}
 
 function fAllTarget(){let s=0;(BEATS[S.ex]||[]).forEach(ws=>{if(ws&&ws.length)s+=ws[ws.length-1][2]-ws[0][1]});return s/(+S.fastX||1.3)}
 function fLight(i){document.querySelectorAll("#fText .rw").forEach(e=>e.classList.toggle("on",+e.dataset.i===i))}
