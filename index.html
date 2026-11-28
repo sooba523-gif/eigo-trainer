@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src blob: data:; font-src data:; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; manifest-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="英語トレーナー">
+<title>遅延リピート・トレーナー</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1f;--sub:#6b6b70;--line:#e3e1da;--acc:#2f5d8a;--listen:#2f5d8a;--think:#b7791f;--speak:#2f855a}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1e1e22;--ink:#f2f2f4;--sub:#a0a0a8;--line:#2e2e34;--acc:#7fb0e0;--listen:#7fb0e0;--think:#e0b15c;--speak:#6cc496}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:20px;margin:4px 0 2px}
+.lead{color:var(--sub);font-size:13px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.phase{font-size:28px;font-weight:700;letter-spacing:.02em;margin:2px 0}
+.meta{color:var(--sub);font-size:13px;display:flex;justify-content:space-between}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0 4px}
+.bar>div{height:100%;width:0;background:var(--acc);transition:width .1s linear}
+.btns{display:flex;gap:8px;margin-top:12px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;flex:1;cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+@media (prefers-color-scheme:dark){button.primary{color:#111}}
+button:disabled{opacity:.4}
+label.row{display:block;margin:10px 0 2px;font-size:14px}
+label.row b{float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.small{font-size:12px;color:var(--sub)}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{padding:8px 6px;font-size:14px}
+.seg button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+.answer{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--bg);font-size:17px;min-height:3.2em;cursor:pointer}
+.answer .en{color:var(--ink);font-size:17px;font-weight:600;line-height:1.5}
+.answer .jp{color:var(--sub);font-size:15px;margin-top:4px}
+ol{padding-left:22px;margin:6px 0}
+ol li{font-size:14px;margin:4px 0;cursor:pointer}
+ol li.cur{color:var(--acc);font-weight:700}
+.hide{display:none}
+.fLive{width:100%;height:60px;margin-top:6px;border:1px solid var(--line);border-radius:10px}
+.vWave{margin-top:8px}
+.vScore{margin-top:6px}
+.vm{display:flex;justify-content:space-between;font-size:14px;padding:3px 0;border-bottom:1px solid var(--line)}
+.fHints{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.fh{font-size:14px;margin:5px 0}
+.fh summary{cursor:pointer;line-height:1.5}
+.fh .why{margin:4px 0 2px 6px}
+.fTarget{margin:8px 0 2px;font-size:30px;font-weight:800;color:var(--acc)}
+.fText .rw.stuck{background:#f6d5d1;color:#a22}
+@media (prefers-color-scheme:dark){.fText .rw.stuck{background:#5a2522;color:#ffb3ab}}
+.fText .breath{font-size:12px;color:var(--sub);margin-left:4px}
+.fTimer{width:100%;margin-top:10px;padding:18px 0;font-size:18px;font-weight:800;border-radius:14px;background:var(--bg)}
+.fTimer.live{background:var(--speak);color:#fff;border-color:var(--speak)}
+.fResult{margin-top:6px;font-size:15px;min-height:2.6em}
+.okc{color:var(--speak)}.ngc{color:#c0392b}
+.fChips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.fChips .fc{flex:none;width:34px;padding:5px 0;font-size:12px;border-radius:8px}
+.fChips .fc.g0{background:#eee}.fChips .fc.g1{background:#d7ecdf}.fChips .fc.g2{background:#9fd3b2}.fChips .fc.g3{background:#3f9a63;color:#fff}
+.fChips .fc.cur{outline:2px solid var(--acc)}
+.fChips .fc.lock{opacity:.5}
+.lockbtn{opacity:.55}
+.dots{color:var(--speak);font-size:18px;letter-spacing:2px}
+.askFab{position:fixed;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:20;padding:9px 14px;border-radius:999px;background:var(--acc);color:#fff;border:none;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.2);flex:none}
+.askPanel{position:fixed;left:0;right:0;bottom:0;height:78vh;z-index:30;background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:12px 14px calc(12px + env(safe-area-inset-bottom));flex-direction:column;gap:6px}
+.askHead{display:flex;justify-content:space-between;align-items:center}
+.askX{flex:none;padding:6px 10px;font-size:13px}
+.askChips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.askChips .chip{flex:none;padding:6px 10px;font-size:13px;border-radius:999px;white-space:nowrap}
+.askLog{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0}
+.qU{align-self:flex-end;background:var(--acc);color:#fff;padding:8px 10px;border-radius:12px 12px 2px 12px;max-width:85%;font-size:14px}
+.qA{align-self:flex-start;background:var(--bg);padding:10px 12px;border-radius:12px 12px 12px 2px;max-width:95%;font-size:15px;line-height:1.65}
+.askIn{display:flex;gap:6px}
+.askIn textarea{flex:1;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);resize:none}
+.askIn button{flex:none;padding:0 16px}
+.rapText .phk{font-size:13px;line-height:1.35;color:#c0392b;font-weight:700;padding-left:3px;letter-spacing:.02em}
+@media (prefers-color-scheme:dark){.rapText .phk{color:#ff7b6b}}
+.rapCtl{position:sticky;bottom:0;z-index:5;display:flex;gap:5px;background:var(--card);padding:8px 0 calc(8px + env(safe-area-inset-bottom));margin-top:8px;border-top:1px solid var(--line)}
+.rapCtl button{flex:1;padding:8px 2px;font-size:13px;line-height:1.25;min-width:0}
+.prosBox{margin:8px 0;padding:6px;border:1px solid var(--line);border-radius:10px}
+.prosBox rect{cursor:pointer}
+.rapText .e3{font-weight:900;font-size:1.12em}
+.rapText .e2{font-weight:700}
+.rapText .e1{font-weight:400;opacity:.4;font-size:.82em}
+.rapText .ph{display:inline-flex;flex-direction:column;align-items:flex-start;margin:0 6px 6px 0;vertical-align:top}
+.rapText .phw{white-space:normal}
+.rapText .phc{font-size:12px;line-height:1.3;color:var(--think);font-weight:600;min-height:1.3em;padding-left:3px}
+.rapText .phc.hidec{visibility:hidden}
+.rapText .ph.past{opacity:.35}
+.rapText .ph.cur .phc{color:var(--speak)}
+.cueBox{min-height:2.2em;font-size:26px;font-weight:800;text-align:center;color:var(--speak);margin:4px 0;line-height:2.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.holdBox{min-height:6.3em;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:15px}
+#mainCard .meta{min-height:1.7em;flex-wrap:nowrap}
+#hint,#left,#src,#pos{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phase{min-height:1.4em;white-space:nowrap}
+#rapCard .meta{min-height:1.7em}
+.mi{margin:8px 0;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:14px}
+.mi.done b{text-decoration:line-through;opacity:.5}
+.msg{margin:8px 0;padding:8px 10px;background:var(--bg);border-radius:10px;font-size:15px}
+.rapText{font-size:22px;line-height:1.9;margin:6px 0 4px;min-height:5.7em}
+.rapText .fw{opacity:.45;font-weight:800}
+.rapText .cw{font-weight:800}
+.rapText .rw{display:inline-block;padding:0 3px;margin:0 1px;border-radius:6px;border-bottom:3px solid transparent;transition:background-color .06s}
+.rapText .rw.nuc{border-bottom-color:var(--speak)}
+.rapText .rw.on{background:var(--think);color:#111;opacity:1}
+.hot{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.hh{font-size:12px;color:var(--sub)}
+.hi{font-size:14px;margin:8px 0;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.kind{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;border:1px solid var(--think);color:var(--think)}
+.kana{font-size:18px;font-weight:700;letter-spacing:.03em;margin:2px 0}
+.why{font-size:13px;color:var(--sub)}
+.hb{margin-top:4px;padding:6px 8px;font-size:13px;flex:none}
+.answer .en .fw{font-weight:400;opacity:.45;font-size:.88em}
+.answer .en .cw{font-weight:700}
+.gram{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.gi{font-size:14px;margin:4px 0}
+.gi b{color:var(--acc)}
+.oth{font-size:12px;color:var(--sub)}
+a[data-x]{color:var(--acc);text-decoration:underline;cursor:pointer;margin-right:4px}
+.gx{font-size:13px;margin:3px 0}
+.gx b{font-weight:600}
+.exgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
+.exgrid button{padding:7px 0;font-size:13px;border-radius:8px}
+.exgrid2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.exgrid2 button{padding:8px 0;font-size:14px}
+.exgrid2 button.on,.exgrid button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+</style>
+</head>
+<body>
+<div id="packOv" style="display:none;position:fixed;inset:0;z-index:50;background:var(--bg);align-items:center;justify-content:center;padding:24px">
+ <div class="card" style="max-width:420px"><b>素材パックを読み込む（最初の1回だけ）</b><p class="small">チャットで受け取った「素材パック.zip」をファイルから選ぶ。端末の中に保存されるので、次からは選ばなくていい。</p>
+ <input type="file" id="packFile" accept=".zip,application/zip"><div class="small" id="packMsg" style="margin-top:8px"></div></div></div>
+<main>
+<h1>遅延リピート・トレーナー</h1>
+<p class="lead">基礎英文 例題1〜70＋ネイティブ素材。聞く → 意味を考える → ピッ → 英語で言う。間の長さはスライダーで自由に変えられる。</p>
+
+<div class="card" id="menuCard">
+  <div class="small">今日のメニュー（1素材・約50分）　<span id="menuDate"></span></div>
+  <div id="menuList"></div>
+  <div class="small" style="margin-top:8px">素材の選び方：新しい素材は「この素材」を1つ選んで1〜6。7の復習は前日・3日前・1週間前の素材。</div>
+</div>
+
+<div class="card"><div class="small">基礎英文（例題）</div><div class="exgrid" id="exSel"></div><div class="small" style="margin-top:10px">ネイティブ素材</div><div class="exgrid2" id="exSel2"></div></div>
+
+<div class="card" id="bgCard">
+  <div class="small">連続再生（画面オフ・ロック中も流す用）</div>
+  <div class="small" style="margin-top:4px">今の設定（ピッまでの時間・英語で言う時間・繰り返し・速さ）で、今のチャンクから最後までを<b>1本の音声</b>にまとめて流す。1本の音声なので、画面を消しても止まりにくい。</div>
+  <div class="seg" id="bgMode" style="margin-top:8px"><button data-m="drill">遅延リピート</button><button data-m="gap">聞き流し（短い間）</button><button data-m="raw">元の音声そのまま</button></div>
+  <label class="row">続けて流す素材の数<b id="vBgN"></b></label>
+  <input type="range" id="bgN" min="1" max="10" step="1">
+  <div class="btns"><button id="bgMake" class="primary">▶ 作って再生</button><button id="bgSave" style="display:none">保存（mp4）</button></div>
+  <div class="small" id="bgInfo" style="margin-top:6px"></div>
+</div>
+
+<div class="card" id="mainCard">
+  <div class="meta"><span id="src">例題11</span><span id="pos">– / –</span></div>
+  <div class="phase" id="phase">準備OK</div>
+  <div class="bar"><div id="prog"></div></div>
+  <div class="meta"><span id="hint">▶で開始</span><span id="left"></span></div>
+  <div class="btns">
+    <button id="prev">⏮ 前</button>
+    <button id="play" class="primary">▶ 開始</button>
+    <button id="next">次 ⏭</button>
+  </div>
+  <div class="answer" id="answer"><span class="small">答えは「答えを表示」をオンにすると、英語を言う時間の終わりに出る</span></div>
+</div>
+
+<div class="card">
+  <label class="row">ピッまでの時間（意味を考える）<b id="vWait"></b></label>
+  <input type="range" id="wait" min="0" max="10" step="0.5">
+  <label class="row">英語で言う時間（チャンクの長さ＋α）<b id="vSpeak"></b></label>
+  <input type="range" id="speak" min="0" max="20" step="0.5">
+  <label class="row">答えの表示時間<b id="vShow"></b></label>
+  <input type="range" id="show" min="1" max="15" step="0.5">
+  <div class="seg" id="manSeg">
+    <button data-m="0">時間で次へ</button><button data-m="1">タップで次へ</button>
+  </div>
+  <label class="row">チャンクごとの繰り返し回数<b id="vRep"></b></label>
+  <input type="range" id="rep" min="1" max="3" step="1">
+  <label class="row">音声の速さ<b id="vRate"></b></label>
+  <input type="range" id="rate" min="0.5" max="3" step="0.05">
+  <div class="seg" id="rateSeg"><button data-r="0.5">0.5</button><button data-r="0.8">0.8</button><button data-r="1">1.0</button><button data-r="1.5">1.5</button><button data-r="2">2.0</button><button data-r="3">3.0</button></div>
+  <div class="small" style="margin-top:10px">リズム表示（強く読まれる語を太字、弱く縮む語を薄く）</div>
+  <div class="seg" id="rhySeg"><button data-y="1">表示する</button><button data-y="0">しない</button></div>
+  <div class="small" style="margin-top:10px">音のメモ（速い所のカタカナ表記）</div>
+  <div class="seg" id="hotSeg"><button data-h="1">答えと一緒に出す</button><button data-h="0">出さない</button></div>
+  <div class="small" style="margin-top:10px">文法メモ</div>
+  <div class="seg" id="gramSeg"><button data-g="1">答えと一緒に出す</button><button data-g="0">出さない</button></div>
+  <div class="small" style="margin-top:10px">答えを表示</div>
+  <div class="seg" id="ansSeg">
+    <button data-a="off">なし</button><button data-a="en">英文</button><button data-a="jp">日本語</button><button data-a="both">英文＋日本語</button>
+  </div>
+</div>
+
+<div class="card" id="rapCard">
+  <div class="small">ラップ音読ゾーン（濃い字＝ビート、薄い字＝弱く縮む語、<span style="color:var(--speak);font-weight:700">緑の下線</span>＝一番強い核）</div>
+  <div class="meta" style="margin-top:4px"><span id="rapPos"></span><span id="rapState"></span></div>
+  <div class="seg" id="rapLvSeg"><button data-l="1">Lv1 見て結ぶ</button><button data-l="2">Lv2 0.5秒</button><button data-l="3">Lv3 0.15秒</button><button data-l="4">Lv4 なし</button></div>
+  <div class="small" id="rapLvNote" style="margin-top:4px"></div>
+  <div class="msg" id="rapMsg"></div>
+  <div id="prosBox" class="prosBox"></div>
+  <div class="rapText" id="rapText"></div>
+  <div class="cueBox" id="cueBox"></div>
+  <div class="holdBox" id="holdBox"></div>
+  <label class="row">速さ<b id="vRapRate"></b></label>
+  <input type="range" id="rapRate" min="0.5" max="3" step="0.05">
+  <div class="seg" id="rapRateSeg"><button data-r="0.5">0.5</button><button data-r="0.8">0.8</button><button data-r="1">1.0</button><button data-r="1.5">1.5</button><button data-r="2">2.0</button><button data-r="3">3.0</button></div>
+  <label class="row">交互モードの回数<b id="vRapLoop"></b></label>
+  <input type="range" id="rapLoop" min="1" max="5" step="1">
+  <div class="rapCtl"><button id="rapPrev">⏮</button><button id="rapModel">①<br>手本</button><button id="rapSelf">②<br>自分</button><button id="rapBoth" class="primary">③<br>交互</button><button id="rapStop">■</button><button id="rapNext">⏭</button></div>
+</div>
+
+<div class="card" id="fastCard">
+  <div class="small">早口ゾーン（目標の速さで言い切る練習。自分の声は録らず、タップで時間を測る）</div>
+  <div class="meta" style="margin-top:4px"><span id="fPos"></span><span id="fStat"></span></div>
+  <label class="row">目標の速さ（ナレーター比。1.3≒ネイティブの早口）<b id="vFastX"></b></label>
+  <input type="range" id="fastX" min="1" max="2.5" step="0.05">
+  <div class="seg" id="fastSeg"><button data-x="1.3">1.3</button><button data-x="1.6">1.6</button><button data-x="2">2.0</button><button data-x="2.5">2.5</button></div>
+  <div class="fTarget"><span id="fTgt">-</span><span class="small" id="fTgtSub"></span></div>
+  <div class="rapText fText" id="fText"></div>
+  <div class="fHints" id="fHints"></div>
+  <div class="small" style="margin-top:2px">語をタップ＝「ここで詰まった」の印（もう一度で解除）。印は下の詰まりドリルに集まる</div>
+  <div class="seg" id="fMicSeg"><button data-m="1">🎙 録音で計測</button><button data-m="0">タップで計測</button></div>
+  <button id="fTimer" class="fTimer">● タップで計測スタート</button>
+  <canvas id="fLive" class="fLive" width="680" height="120"></canvas>
+  <div class="fResult" id="fResult">&nbsp;</div>
+  <div class="btns" id="fMeRow" style="display:none"><button id="fMe">▶ 自分</button><button id="fBoth">▶ お手本→自分</button></div>
+  <div id="fWave"></div><div class="vScore" id="fScore"></div><div class="fHints" id="fOne" style="display:none"></div><span id="fState" class="small"></span>
+  <div class="btns"><button id="fModel">お手本<br>（目標速度）</button><button id="fPace">ペースメーカー<br>（音なし＋クリック）</button><button id="fAll">全文を<br>通しで計測</button></div>
+  <div class="small" style="margin-top:8px">この素材の進み具合（3回連続クリアした一番速い倍率。🔒は前を3連続クリアすると開く）</div>
+  <div class="fChips" id="fChips"></div>
+  <div class="small" style="margin-top:8px">詰まりドリル（印をつけた語を含むフレーズを 0.6倍→等速→目標速度）</div>
+  <div class="btns"><button id="fStuckRun">▶ 詰まりドリル</button><button id="fStuckClear">印を全部消す</button></div>
+  <div class="small" id="fStuckList"></div>
+  <div class="rapCtl"><button id="fPrev">⏮</button><button id="fStop">■</button><button id="fNext">⏭</button></div>
+</div>
+
+<div class="card" id="voiceCard" style="display:none">
+  <div class="small">声チェック（自分の音読を録って、すぐ再生し、お手本と波を比べる）</div>
+  <div class="meta" style="margin-top:4px"><span id="vPos"></span><span id="vState"></span></div>
+  <div class="msg" id="vMsg"></div>
+  <input type="file" id="vFile" accept="audio/*,video/*" capture="user" style="display:none">
+  <input type="file" id="vFile2" accept="audio/*,video/*" style="display:none">
+  <button id="vRec" class="fTimer">🎙 録って比べる（カメラが開くので、そのまま音読）</button>
+  <div class="btns"><button id="vPick">録音済みの音声を選ぶ<br><span class="small">ボイスメモなど</span></button><button id="vModel">お手本を聞く</button></div>
+  <div id="vWave" class="vWave"></div>
+  <div class="btns"><button id="vMe">▶ 自分</button><button id="vBoth">▶ お手本→自分</button><button id="vAgain">🎙 もう一回</button></div>
+  <div class="vScore" id="vScore"></div>
+  <div class="fHints" id="vOne"></div>
+  <div class="btns"><button id="vAsk">Claudeに一点だけ聞く<br><span class="small">（測った数字をもとに）</span></button></div>
+  <div class="qA" id="vAskOut" style="display:none;margin-top:6px"></div>
+  <div class="small" style="margin-top:6px">※このページはマイクを直接使えないので、波をリアルタイムでは出せない。録り終えた直後に再生と比較をする。</div>
+</div>
+
+<div class="card" id="hotCard">
+  <div class="small">聞き取り難所ドリル（各難所を0.5倍→0.75倍→等速×2）</div>
+  <div class="seg" id="hotScope"><button data-s="cur">この素材</button><button data-s="all">全素材</button></div>
+  <div class="seg" id="hotKind" style="flex-wrap:wrap"><button data-k="">全部</button><button data-k="弱形">弱形</button><button data-k="連結">連結</button><button data-k="脱落">脱落</button><button data-k="同化">同化</button><button data-k="圧縮">圧縮</button></div>
+  <div class="btns"><button id="hotAll" class="primary">▶ 一覧を順に再生</button></div>
+  <div class="small" id="hotNow" style="margin-top:6px"></div>
+  <div id="hotList" style="margin-top:6px"></div>
+</div>
+
+<div class="card">
+  <div class="small">文法インデックス（同じ文法が出てくる例題-チャンク。タップで移動）</div>
+  <div class="seg" id="idxSeg"><button data-a="0">2回以上出る文法</button><button data-a="1">全部</button></div>
+  <div id="gidx" style="margin-top:6px"></div>
+</div>
+
+<div class="card">
+  <div class="small">チャンク一覧（タップでそこから開始）</div>
+  <ol id="list"></ol>
+</div>
+
+<div class="card">
+  <div class="small">他の例題の音声を使う（mp3を選ぶと、息継ぎの間で自動的にチャンクに区切る）</div>
+  <input type="file" id="file" accept="audio/*" style="margin-top:8px;width:100%">
+  <label class="row">区切りの細かさ（無音とみなす長さ）<b id="vGap"></b></label>
+  <input type="range" id="gap" min="0.15" max="0.8" step="0.05">
+  <div class="small" id="fileInfo"></div>
+</div>
+<button id="askFab" class="askFab" style="display:none">？ 質問</button>
+<div id="askPanel" class="askPanel" style="display:none">
+  <div class="askHead"><b>このチャンクについて質問</b><button id="askClose" class="askX">閉じる</button></div>
+  <div class="small" id="askCtx"></div>
+  <div class="askChips" id="askChips"></div>
+  <div class="askLog" id="askLog"></div>
+  <div class="askIn"><textarea id="askText" rows="2" placeholder="例：regard as のあとに形容詞でもいいの？"></textarea><button id="askSend" class="primary">送信</button></div>
+</div>
+</main>
+
+<script>!function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(f):(typeof self!='undefined'?self:this).fflate=f()}(function(){var _e={};"use strict";var t=(typeof module!='undefined'&&typeof exports=='object'?function(_f){"use strict";var e,t=";var __w=require('worker_threads');__w.parentPort.on('message',function(m){onmessage({data:m})}),postMessage=function(m,t){__w.parentPort.postMessage(m,t)},close=process.exit;self=global";try{e=require("worker_threads").Worker}catch(e){}exports.default=e?function(r,n,o,a,s){var u=!1,i=new e(r+t,{eval:!0}).on("error",(function(e){return s(e,null)})).on("message",(function(e){return s(null,e)})).on("exit",(function(e){e&&!u&&s(Error("exited with code "+e),null)}));return i.postMessage(o,a),i.terminate=function(){return u=!0,e.prototype.terminate.call(i)},i}:function(e,t,r,n,o){setImmediate((function(){return o(Error("async operations unsupported - update to Node 12+ (or Node 10-11 with the --experimental-worker CLI flag)"),null)}));var a=function(){};return{terminate:a,postMessage:a}};return _f}:function(_f){"use strict";var e={};_f.default=function(r,t,s,a,n){var o=new Worker(e[t]||(e[t]=URL.createObjectURL(new Blob([r+';addEventListener("error",function(e){e=e.error;postMessage({$e$:[e.message,e.code,e.stack]})})'],{type:"text/javascript"}))));return o.onmessage=function(e){var r=e.data,t=r.$e$;if(t){var s=Error(t[0]);s.code=t[1],s.stack=t[2],n(s,null)}else n(null,r)},o.postMessage(s,a),o};return _f})({}),n=Uint8Array,r=Uint16Array,e=Int32Array,i=new n([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),o=new n([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),s=new n([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),a=function(t,n){for(var i=new r(31),o=0;o<31;++o)i[o]=n+=1<<t[o-1];var s=new e(i[30]);for(o=1;o<30;++o)for(var a=i[o];a<i[o+1];++a)s[a]=a-i[o]<<5|o;return{b:i,r:s}},u=a(i,2),h=u.b,f=u.r;h[28]=258,f[258]=28;for(var l=a(o,0),c=l.b,p=l.r,v=new r(32768),d=0;d<32768;++d){var g=(43690&d)>>1|(21845&d)<<1;v[d]=((65280&(g=(61680&(g=(52428&g)>>2|(13107&g)<<2))>>4|(3855&g)<<4))>>8|(255&g)<<8)>>1}var y=function(t,n,e){for(var i=t.length,o=0,s=new r(n);o<i;++o)t[o]&&++s[t[o]-1];var a,u=new r(n);for(o=1;o<n;++o)u[o]=u[o-1]+s[o-1]<<1;if(e){a=new r(1<<n);var h=15-n;for(o=0;o<i;++o)if(t[o])for(var f=o<<4|t[o],l=n-t[o],c=u[t[o]-1]++<<l,p=c|(1<<l)-1;c<=p;++c)a[v[c]>>h]=f}else for(a=new r(i),o=0;o<i;++o)t[o]&&(a[o]=v[u[t[o]-1]++]>>15-t[o]);return a},m=new n(288);for(d=0;d<144;++d)m[d]=8;for(d=144;d<256;++d)m[d]=9;for(d=256;d<280;++d)m[d]=7;for(d=280;d<288;++d)m[d]=8;var b=new n(32);for(d=0;d<32;++d)b[d]=5;var w=y(m,9,0),x=y(m,9,1),z=y(b,5,0),k=y(b,5,1),M=function(t){for(var n=t[0],r=1;r<t.length;++r)t[r]>n&&(n=t[r]);return n},S=function(t,n,r){var e=n/8|0;return(t[e]|t[e+1]<<8)>>(7&n)&r},A=function(t,n){var r=n/8|0;return(t[r]|t[r+1]<<8|t[r+2]<<16)>>(7&n)},T=function(t){return(t+7)/8|0},D=function(t,r,e){return(null==r||r<0)&&(r=0),(null==e||e>t.length)&&(e=t.length),new n(t.subarray(r,e))};_e.FlateErrorCode={UnexpectedEOF:0,InvalidBlockType:1,InvalidLengthLiteral:2,InvalidDistance:3,StreamFinished:4,NoStreamHandler:5,InvalidHeader:6,NoCallback:7,InvalidUTF8:8,ExtraFieldTooLong:9,InvalidDate:10,FilenameTooLong:11,StreamFinishing:12,InvalidZipData:13,UnknownCompressionMethod:14};var C=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],I=function(t,n,r){var e=Error(n||C[t]);if(e.code=t,Error.captureStackTrace&&Error.captureStackTrace(e,I),!r)throw e;return e},U=function(t,r,e,a){var u=t.length,f=a?a.length:0;if(!u||r.f&&!r.l)return e||new n(0);var l=!e,p=l||2!=r.i,v=r.i;l&&(e=new n(3*u));var d=function(t){var r=e.length;if(t>r){var i=new n(Math.max(2*r,t));i.set(e),e=i}},g=r.f||0,m=r.p||0,b=r.b||0,w=r.l,z=r.d,C=r.m,U=r.n,F=8*u;do{if(!w){g=S(t,m,1);var E=S(t,m+1,3);if(m+=3,!E){var Z=t[(J=T(m)+4)-4]|t[J-3]<<8,q=J+Z;if(q>u){v&&I(0);break}p&&d(b+Z),e.set(t.subarray(J,q),b),r.b=b+=Z,r.p=m=8*q,r.f=g;continue}if(1==E)w=x,z=k,C=9,U=5;else if(2==E){var O=S(t,m,31)+257,G=S(t,m+10,15)+4,L=O+S(t,m+5,31)+1;m+=14;for(var H=new n(L),j=new n(19),N=0;N<G;++N)j[s[N]]=S(t,m+3*N,7);m+=3*G;var P=M(j),B=(1<<P)-1,Y=y(j,P,1);for(N=0;N<L;){var J,K=Y[S(t,m,B)];if(m+=15&K,(J=K>>4)<16)H[N++]=J;else{var Q=0,R=0;for(16==J?(R=3+S(t,m,3),m+=2,Q=H[N-1]):17==J?(R=3+S(t,m,7),m+=3):18==J&&(R=11+S(t,m,127),m+=7);R--;)H[N++]=Q}}var V=H.subarray(0,O),W=H.subarray(O);C=M(V),U=M(W),w=y(V,C,1),z=y(W,U,1)}else I(1);if(m>F){v&&I(0);break}}p&&d(b+131072);for(var X=(1<<C)-1,$=(1<<U)-1,_=m;;_=m){var tt=(Q=w[A(t,m)&X])>>4;if((m+=15&Q)>F){v&&I(0);break}if(Q||I(2),tt<256)e[b++]=tt;else{if(256==tt){_=m,w=null;break}var nt=tt-254;tt>264&&(nt=S(t,m,(1<<(it=i[N=tt-257]))-1)+h[N],m+=it);var rt=z[A(t,m)&$],et=rt>>4;if(rt||I(3),m+=15&rt,W=c[et],et>3){var it=o[et];W+=A(t,m)&(1<<it)-1,m+=it}if(m>F){v&&I(0);break}p&&d(b+131072);var ot=b+nt;if(b<W){var st=f-W,at=Math.min(W,ot);for(st+b<0&&I(3);b<at;++b)e[b]=a[st+b]}for(;b<ot;++b)e[b]=e[b-W]}}r.l=w,r.p=_,r.b=b,r.f=g,w&&(g=1,r.m=C,r.d=z,r.n=U)}while(!g);return b!=e.length&&l?D(e,0,b):e.subarray(0,b)},F=function(t,n,r){var e=n/8|0;t[e]|=r<<=7&n,t[e+1]|=r>>8},E=function(t,n,r){var e=n/8|0;t[e]|=r<<=7&n,t[e+1]|=r>>8,t[e+2]|=r>>16},Z=function(t,e){for(var i=[],o=0;o<t.length;++o)t[o]&&i.push({s:o,f:t[o]});var s=i.length,a=i.slice();if(!s)return{t:N,l:0};if(1==s){var u=new n(i[0].s+1);return u[i[0].s]=1,{t:u,l:1}}i.sort((function(t,n){return t.f-n.f})),i.push({s:-1,f:25001});var h=i[0],f=i[1],l=0,c=1,p=2;for(i[0]={s:-1,f:h.f+f.f,l:h,r:f};c!=s-1;)h=i[i[l].f<i[p].f?l++:p++],f=i[l!=c&&i[l].f<i[p].f?l++:p++],i[c++]={s:-1,f:h.f+f.f,l:h,r:f};var v=a[0].s;for(o=1;o<s;++o)a[o].s>v&&(v=a[o].s);var d=new r(v+1),g=q(i[c-1],d,0);if(g>e){o=0;var y=0,m=g-e,b=1<<m;for(a.sort((function(t,n){return d[n.s]-d[t.s]||t.f-n.f}));o<s;++o){var w=a[o].s;if(!(d[w]>e))break;y+=b-(1<<g-d[w]),d[w]=e}for(y>>=m;y>0;){var x=a[o].s;d[x]<e?y-=1<<e-d[x]++-1:++o}for(;o>=0&&y;--o){var z=a[o].s;d[z]==e&&(--d[z],++y)}g=e}return{t:new n(d),l:g}},q=function(t,n,r){return-1==t.s?Math.max(q(t.l,n,r+1),q(t.r,n,r+1)):n[t.s]=r},O=function(t){for(var n=t.length;n&&!t[--n];);for(var e=new r(++n),i=0,o=t[0],s=1,a=function(t){e[i++]=t},u=1;u<=n;++u)if(t[u]==o&&u!=n)++s;else{if(!o&&s>2){for(;s>138;s-=138)a(32754);s>2&&(a(s>10?s-11<<5|28690:s-3<<5|12305),s=0)}else if(s>3){for(a(o),--s;s>6;s-=6)a(8304);s>2&&(a(s-3<<5|8208),s=0)}for(;s--;)a(o);s=1,o=t[u]}return{c:e.subarray(0,i),n:n}},G=function(t,n){for(var r=0,e=0;e<n.length;++e)r+=t[e]*n[e];return r},L=function(t,n,r){var e=r.length,i=T(n+2);t[i]=255&e,t[i+1]=e>>8,t[i+2]=255^t[i],t[i+3]=255^t[i+1];for(var o=0;o<e;++o)t[i+o+4]=r[o];return 8*(i+4+e)},H=function(t,n,e,a,u,h,f,l,c,p,v){F(n,v++,e),++u[256];for(var d=Z(u,15),g=d.t,x=d.l,k=Z(h,15),M=k.t,S=k.l,A=O(g),T=A.c,D=A.n,C=O(M),I=C.c,U=C.n,q=new r(19),H=0;H<T.length;++H)++q[31&T[H]];for(H=0;H<I.length;++H)++q[31&I[H]];for(var j=Z(q,7),N=j.t,P=j.l,B=19;B>4&&!N[s[B-1]];--B);var Y,J,K,Q,R=p+5<<3,V=G(u,m)+G(h,b)+f,W=G(u,g)+G(h,M)+f+14+3*B+G(q,N)+2*q[16]+3*q[17]+7*q[18];if(c>=0&&R<=V&&R<=W)return L(n,v,t.subarray(c,c+p));if(F(n,v,1+(W<V)),v+=2,W<V){Y=y(g,x,0),J=g,K=y(M,S,0),Q=M;var X=y(N,P,0);for(F(n,v,D-257),F(n,v+5,U-1),F(n,v+10,B-4),v+=14,H=0;H<B;++H)F(n,v+3*H,N[s[H]]);v+=3*B;for(var $=[T,I],_=0;_<2;++_){var tt=$[_];for(H=0;H<tt.length;++H)F(n,v,X[rt=31&tt[H]]),v+=N[rt],rt>15&&(F(n,v,tt[H]>>5&127),v+=tt[H]>>12)}}else Y=w,J=m,K=z,Q=b;for(H=0;H<l;++H){var nt=a[H];if(nt>255){var rt;E(n,v,Y[257+(rt=nt>>18&31)]),v+=J[rt+257],rt>7&&(F(n,v,nt>>23&31),v+=i[rt]);var et=31&nt;E(n,v,K[et]),v+=Q[et],et>3&&(E(n,v,nt>>5&8191),v+=o[et])}else E(n,v,Y[nt]),v+=J[nt]}return E(n,v,Y[256]),v+J[256]},j=new e([65540,131080,131088,131104,262176,1048704,1048832,2114560,2117632]),N=new n(0),P=function(t,s,a,u,h,l){var c=l.z||t.length,v=new n(u+c+5*(1+Math.ceil(c/7e3))+h),d=v.subarray(u,v.length-h),g=l.l,y=7&(l.r||0);if(s){y&&(d[0]=l.r>>3);for(var m=j[s-1],b=m>>13,w=8191&m,x=(1<<a)-1,z=l.p||new r(32768),k=l.h||new r(x+1),M=Math.ceil(a/3),S=2*M,A=function(n){return(t[n]^t[n+1]<<M^t[n+2]<<S)&x},C=new e(25e3),I=new r(288),U=new r(32),F=0,E=0,Z=l.i||0,q=0,O=l.w||0,G=0;Z+2<c;++Z){var N=A(Z),P=32767&Z,B=k[N];if(z[P]=B,k[N]=P,O<=Z){var Y=c-Z;if((F>7e3||q>24576)&&(Y>423||!g)){y=H(t,d,0,C,I,U,E,q,G,Z-G,y),q=F=E=0,G=Z;for(var J=0;J<286;++J)I[J]=0;for(J=0;J<30;++J)U[J]=0}var K=2,Q=0,R=w,V=P-B&32767;if(Y>2&&N==A(Z-V))for(var W=Math.min(b,Y)-1,X=Math.min(32767,Z),$=Math.min(258,Y);V<=X&&--R&&P!=B;){if(t[Z+K]==t[Z+K-V]){for(var _=0;_<$&&t[Z+_]==t[Z+_-V];++_);if(_>K){if(K=_,Q=V,_>W)break;var tt=Math.min(V,_-2),nt=0;for(J=0;J<tt;++J){var rt=Z-V+J&32767,et=rt-z[rt]&32767;et>nt&&(nt=et,B=rt)}}}V+=(P=B)-(B=z[P])&32767}if(Q){C[q++]=268435456|f[K]<<18|p[Q];var it=31&f[K],ot=31&p[Q];E+=i[it]+o[ot],++I[257+it],++U[ot],O=Z+K,++F}else C[q++]=t[Z],++I[t[Z]]}}for(Z=Math.max(Z,O);Z<c;++Z)C[q++]=t[Z],++I[t[Z]];y=H(t,d,g,C,I,U,E,q,G,Z-G,y),g||(l.r=7&y|d[y/8|0]<<3,y-=7,l.h=k,l.p=z,l.i=Z,l.w=O)}else{for(Z=l.w||0;Z<c+g;Z+=65535){var st=Z+65535;st>=c&&(d[y/8|0]=g,st=c),y=L(d,y+1,t.subarray(Z,st))}l.i=c}return D(v,0,u+T(y)+h)},B=function(){for(var t=new Int32Array(256),n=0;n<256;++n){for(var r=n,e=9;--e;)r=(1&r&&-306674912)^r>>>1;t[n]=r}return t}(),Y=function(){var t=-1;return{p:function(n){for(var r=t,e=0;e<n.length;++e)r=B[255&r^n[e]]^r>>>8;t=r},d:function(){return~t}}},J=function(){var t=1,n=0;return{p:function(r){for(var e=t,i=n,o=0|r.length,s=0;s!=o;){for(var a=Math.min(s+2655,o);s<a;++s)i+=e+=r[s];e=(65535&e)+15*(e>>16),i=(65535&i)+15*(i>>16)}t=e,n=i},d:function(){return(255&(t%=65521))<<24|(65280&t)<<8|(255&(n%=65521))<<8|n>>8}}},K=function(t,r,e,i,o){if(!o&&(o={l:1},r.dictionary)){var s=r.dictionary.subarray(-32768),a=new n(s.length+t.length);a.set(s),a.set(t,s.length),t=a,o.w=s.length}return P(t,null==r.level?6:r.level,null==r.mem?o.l?Math.ceil(1.5*Math.max(8,Math.min(13,Math.log(t.length)))):20:12+r.mem,e,i,o)},Q=function(t,n){var r={};for(var e in t)r[e]=t[e];for(var e in n)r[e]=n[e];return r},R=function(t,n,r){for(var e=t(),i=""+t,o=i.slice(i.indexOf("[")+1,i.lastIndexOf("]")).replace(/\s+/g,"").split(","),s=0;s<e.length;++s){var a=e[s],u=o[s];if("function"==typeof a){n+=";"+u+"=";var h=""+a;if(a.prototype)if(-1!=h.indexOf("[native code]")){var f=h.indexOf(" ",8)+1;n+=h.slice(f,h.indexOf("(",f))}else for(var l in n+=h,a.prototype)n+=";"+u+".prototype."+l+"="+a.prototype[l];else n+=h}else r[u]=a}return n},V=[],W=function(t){var n=[];for(var r in t)t[r].buffer&&n.push((t[r]=new t[r].constructor(t[r])).buffer);return n},X=function(n,r,e,i){if(!V[e]){for(var o="",s={},a=n.length-1,u=0;u<a;++u)o=R(n[u],o,s);V[e]={c:R(n[a],o,s),e:s}}var h=Q({},V[e].e);return(0,t.default)(V[e].c+";onmessage=function(e){for(var k in e.data)self[k]=e.data[k];onmessage="+r+"}",e,h,W(h),i)},$=function(){return[n,r,e,i,o,s,h,c,x,k,v,C,y,M,S,A,T,D,I,U,Tt,it,ot]},_=function(){return[n,r,e,i,o,s,f,p,w,m,z,b,v,j,N,y,F,E,Z,q,O,G,L,H,T,D,P,K,kt,it]},tt=function(){return[pt,gt,ct,Y,B]},nt=function(){return[vt,dt]},rt=function(){return[yt,ct,J]},et=function(){return[mt]},it=function(t){return postMessage(t,[t.buffer])},ot=function(t){return t&&{out:t.size&&new n(t.size),dictionary:t.dictionary}},st=function(t,n,r,e,i,o){var s=X(r,e,i,(function(t,n){s.terminate(),o(t,n)}));return s.postMessage([t,n],n.consume?[t.buffer]:[]),function(){s.terminate()}},at=function(t){return t.ondata=function(t,n){return postMessage([t,n],[t.buffer])},function(n){n.data.length?(t.push(n.data[0],n.data[1]),postMessage([n.data[0].length])):t.flush()}},ut=function(t,n,r,e,i,o,s){var a,u=X(t,e,i,(function(t,r){t?(u.terminate(),n.ondata.call(n,t)):Array.isArray(r)?1==r.length?(n.queuedSize-=r[0],n.ondrain&&n.ondrain(r[0])):(r[1]&&u.terminate(),n.ondata.call(n,t,r[0],r[1])):s(r)}));u.postMessage(r),n.queuedSize=0,n.push=function(t,r){n.ondata||I(5),a&&n.ondata(I(4,0,1),null,!!r),n.queuedSize+=t.length,u.postMessage([t,a=r],[t.buffer])},n.terminate=function(){u.terminate()},o&&(n.flush=function(){u.postMessage([])})},ht=function(t,n){return t[n]|t[n+1]<<8},ft=function(t,n){return(t[n]|t[n+1]<<8|t[n+2]<<16|t[n+3]<<24)>>>0},lt=function(t,n){return ft(t,n)+4294967296*ft(t,n+4)},ct=function(t,n,r){for(;r;++n)t[n]=r,r>>>=8},pt=function(t,n){var r=n.filename;if(t[0]=31,t[1]=139,t[2]=8,t[8]=n.level<2?4:9==n.level?2:0,t[9]=3,0!=n.mtime&&ct(t,4,Math.floor(new Date(n.mtime||Date.now())/1e3)),r){t[3]=8;for(var e=0;e<=r.length;++e)t[e+10]=r.charCodeAt(e)}},vt=function(t){31==t[0]&&139==t[1]&&8==t[2]||I(6,"invalid gzip data");var n=t[3],r=10;4&n&&(r+=2+(t[10]|t[11]<<8));for(var e=(n>>3&1)+(n>>4&1);e>0;e-=!t[r++]);return r+(2&n)},dt=function(t){var n=t.length;return(t[n-4]|t[n-3]<<8|t[n-2]<<16|t[n-1]<<24)>>>0},gt=function(t){return 10+(t.filename?t.filename.length+1:0)},yt=function(t,n){var r=n.level,e=0==r?0:r<6?1:9==r?3:2;if(t[0]=120,t[1]=e<<6|(n.dictionary&&32),t[1]|=31-(t[0]<<8|t[1])%31,n.dictionary){var i=J();i.p(n.dictionary),ct(t,2,i.d())}},mt=function(t,n){return(8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31)&&I(6,"invalid zlib data"),(t[1]>>5&1)==+!n&&I(6,"invalid zlib data: "+(32&t[1]?"need":"unexpected")+" dictionary"),2+(t[1]>>3&4)};function bt(t,n){return"function"==typeof t&&(n=t,t={}),this.ondata=n,t}var wt=function(){function t(t,r){if("function"==typeof t&&(r=t,t={}),this.ondata=r,this.o=t||{},this.s={l:0,i:32768,w:32768,z:32768},this.b=new n(98304),this.o.dictionary){var e=this.o.dictionary.subarray(-32768);this.b.set(e,32768-e.length),this.s.i=32768-e.length}}return t.prototype.p=function(t,n){this.ondata(K(t,this.o,0,0,this.s),n)},t.prototype.push=function(t,r){this.ondata||I(5),this.s.l&&I(4);var e=t.length+this.s.z;if(e>this.b.length){if(e>2*this.b.length-32768){var i=new n(-32768&e);i.set(this.b.subarray(0,this.s.z)),this.b=i}var o=this.b.length-this.s.z;this.b.set(t.subarray(0,o),this.s.z),this.s.z=this.b.length,this.p(this.b,!1),this.b.set(this.b.subarray(-32768)),this.b.set(t.subarray(o),32768),this.s.z=t.length-o+32768,this.s.i=32766,this.s.w=32768}else this.b.set(t,this.s.z),this.s.z+=t.length;this.s.l=1&r,(this.s.z>this.s.w+8191||r)&&(this.p(this.b,r||!1),this.s.w=this.s.i,this.s.i-=2)},t.prototype.flush=function(){this.ondata||I(5),this.s.l&&I(4),this.p(this.b,!1),this.s.w=this.s.i,this.s.i-=2},t}();_e.Deflate=wt;var xt=function(){return function(t,n){ut([_,function(){return[at,wt]}],this,bt.call(this,t,n),(function(t){var n=new wt(t.data);onmessage=at(n)}),6,1)}}();function zt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[_],(function(t){return it(kt(t.data[0],t.data[1]))}),0,r)}function kt(t,n){return K(t,n||{},0,0)}_e.AsyncDeflate=xt,_e.deflate=zt,_e.deflateSync=kt;var Mt=function(){function t(t,r){"function"==typeof t&&(r=t,t={}),this.ondata=r;var e=t&&t.dictionary&&t.dictionary.subarray(-32768);this.s={i:0,b:e?e.length:0},this.o=new n(32768),this.p=new n(0),e&&this.o.set(e)}return t.prototype.e=function(t){if(this.ondata||I(5),this.d&&I(4),this.p.length){if(t.length){var r=new n(this.p.length+t.length);r.set(this.p),r.set(t,this.p.length),this.p=r}}else this.p=t},t.prototype.c=function(t){this.s.i=+(this.d=t||!1);var n=this.s.b,r=U(this.p,this.s,this.o);this.ondata(D(r,n,this.s.b),this.d),this.o=D(r,this.s.b-32768),this.s.b=this.o.length,this.p=D(this.p,this.s.p/8|0),this.s.p&=7},t.prototype.push=function(t,n){this.e(t),this.c(n)},t}();_e.Inflate=Mt;var St=function(){return function(t,n){ut([$,function(){return[at,Mt]}],this,bt.call(this,t,n),(function(t){var n=new Mt(t.data);onmessage=at(n)}),7,0)}}();function At(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[$],(function(t){return it(Tt(t.data[0],ot(t.data[1])))}),1,r)}function Tt(t,n){return U(t,{i:2},n&&n.out,n&&n.dictionary)}_e.AsyncInflate=St,_e.inflate=At,_e.inflateSync=Tt;var Dt=function(){function t(t,n){this.c=Y(),this.l=0,this.v=1,wt.call(this,t,n)}return t.prototype.push=function(t,n){this.c.p(t),this.l+=t.length,wt.prototype.push.call(this,t,n)},t.prototype.p=function(t,n){var r=K(t,this.o,this.v&&gt(this.o),n&&8,this.s);this.v&&(pt(r,this.o),this.v=0),n&&(ct(r,r.length-8,this.c.d()),ct(r,r.length-4,this.l)),this.ondata(r,n)},t.prototype.flush=function(){wt.prototype.flush.call(this)},t}();_e.Gzip=Dt,_e.Compress=Dt;var Ct=function(){return function(t,n){ut([_,tt,function(){return[at,wt,Dt]}],this,bt.call(this,t,n),(function(t){var n=new Dt(t.data);onmessage=at(n)}),8,1)}}();function It(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[_,tt,function(){return[Ut]}],(function(t){return it(Ut(t.data[0],t.data[1]))}),2,r)}function Ut(t,n){n||(n={});var r=Y(),e=t.length;r.p(t);var i=K(t,n,gt(n),8),o=i.length;return pt(i,n),ct(i,o-8,r.d()),ct(i,o-4,e),i}_e.AsyncGzip=Ct,_e.AsyncCompress=Ct,_e.gzip=It,_e.compress=It,_e.gzipSync=Ut,_e.compressSync=Ut;var Ft=function(){function t(t,n){this.v=1,this.r=0,Mt.call(this,t,n)}return t.prototype.push=function(t,r){if(Mt.prototype.e.call(this,t),this.r+=t.length,this.v){var e=this.p.subarray(this.v-1),i=e.length>3?vt(e):4;if(i>e.length){if(!r)return}else this.v>1&&this.onmember&&this.onmember(this.r-e.length);this.p=e.subarray(i),this.v=0}Mt.prototype.c.call(this,r),!this.s.f||this.s.l||r||(this.v=T(this.s.p)+9,this.s={i:0},this.o=new n(0),this.push(new n(0),r))},t}();_e.Gunzip=Ft;var Et=function(){return function(t,n){var r=this;ut([$,nt,function(){return[at,Mt,Ft]}],this,bt.call(this,t,n),(function(t){var n=new Ft(t.data);n.onmember=function(t){return postMessage(t)},onmessage=at(n)}),9,0,(function(t){return r.onmember&&r.onmember(t)}))}}();function Zt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[$,nt,function(){return[qt]}],(function(t){return it(qt(t.data[0],t.data[1]))}),3,r)}function qt(t,r){var e=vt(t);return e+8>t.length&&I(6,"invalid gzip data"),U(t.subarray(e,-8),{i:2},r&&r.out||new n(dt(t)),r&&r.dictionary)}_e.AsyncGunzip=Et,_e.gunzip=Zt,_e.gunzipSync=qt;var Ot=function(){function t(t,n){this.c=J(),this.v=1,wt.call(this,t,n)}return t.prototype.push=function(t,n){this.c.p(t),wt.prototype.push.call(this,t,n)},t.prototype.p=function(t,n){var r=K(t,this.o,this.v&&(this.o.dictionary?6:2),n&&4,this.s);this.v&&(yt(r,this.o),this.v=0),n&&ct(r,r.length-4,this.c.d()),this.ondata(r,n)},t.prototype.flush=function(){wt.prototype.flush.call(this)},t}();_e.Zlib=Ot;var Gt=function(){return function(t,n){ut([_,rt,function(){return[at,wt,Ot]}],this,bt.call(this,t,n),(function(t){var n=new Ot(t.data);onmessage=at(n)}),10,1)}}();function Lt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[_,rt,function(){return[Ht]}],(function(t){return it(Ht(t.data[0],t.data[1]))}),4,r)}function Ht(t,n){n||(n={});var r=J();r.p(t);var e=K(t,n,n.dictionary?6:2,4);return yt(e,n),ct(e,e.length-4,r.d()),e}_e.AsyncZlib=Gt,_e.zlib=Lt,_e.zlibSync=Ht;var jt=function(){function t(t,n){Mt.call(this,t,n),this.v=t&&t.dictionary?2:1}return t.prototype.push=function(t,n){if(Mt.prototype.e.call(this,t),this.v){if(this.p.length<6&&!n)return;this.p=this.p.subarray(mt(this.p,this.v-1)),this.v=0}n&&(this.p.length<4&&I(6,"invalid zlib data"),this.p=this.p.subarray(0,-4)),Mt.prototype.c.call(this,n)},t}();_e.Unzlib=jt;var Nt=function(){return function(t,n){ut([$,et,function(){return[at,Mt,jt]}],this,bt.call(this,t,n),(function(t){var n=new jt(t.data);onmessage=at(n)}),11,0)}}();function Pt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),st(t,n,[$,et,function(){return[Bt]}],(function(t){return it(Bt(t.data[0],ot(t.data[1])))}),5,r)}function Bt(t,n){return U(t.subarray(mt(t,n&&n.dictionary),-4),{i:2},n&&n.out,n&&n.dictionary)}_e.AsyncUnzlib=Nt,_e.unzlib=Pt,_e.unzlibSync=Bt;var Yt=function(){function t(t,n){this.o=bt.call(this,t,n)||{},this.G=Ft,this.I=Mt,this.Z=jt}return t.prototype.i=function(){var t=this;this.s.ondata=function(n,r){t.ondata(n,r)}},t.prototype.push=function(t,r){if(this.ondata||I(5),this.s)this.s.push(t,r);else{if(this.p&&this.p.length){var e=new n(this.p.length+t.length);e.set(this.p),e.set(t,this.p.length)}else this.p=t;this.p.length>2&&(this.s=31==this.p[0]&&139==this.p[1]&&8==this.p[2]?new this.G(this.o):8!=(15&this.p[0])||this.p[0]>>4>7||(this.p[0]<<8|this.p[1])%31?new this.I(this.o):new this.Z(this.o),this.i(),this.s.push(this.p,r),this.p=null)}},t}();_e.Decompress=Yt;var Jt=function(){function t(t,n){Yt.call(this,t,n),this.queuedSize=0,this.G=Et,this.I=St,this.Z=Nt}return t.prototype.i=function(){var t=this;this.s.ondata=function(n,r,e){t.ondata(n,r,e)},this.s.ondrain=function(n){t.queuedSize-=n,t.ondrain&&t.ondrain(n)}},t.prototype.push=function(t,n){this.queuedSize+=t.length,Yt.prototype.push.call(this,t,n)},t}();function Kt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),31==t[0]&&139==t[1]&&8==t[2]?Zt(t,n,r):8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31?At(t,n,r):Pt(t,n,r)}function Qt(t,n){return 31==t[0]&&139==t[1]&&8==t[2]?qt(t,n):8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31?Tt(t,n):Bt(t,n)}_e.AsyncDecompress=Jt,_e.decompress=Kt,_e.decompressSync=Qt;var Rt=function(t,r,e,i){for(var o in t){var s=t[o],a=r+o,u=i;Array.isArray(s)&&(u=Q(i,s[1]),s=s[0]),s instanceof n?e[a]=[s,u]:(e[a+="/"]=[new n(0),u],Rt(s,a,e,i))}},Vt="undefined"!=typeof TextEncoder&&new TextEncoder,Wt="undefined"!=typeof TextDecoder&&new TextDecoder,Xt=0;try{Wt.decode(N,{stream:!0}),Xt=1}catch(t){}var $t=function(t){for(var n="",r=0;;){var e=t[r++],i=(e>127)+(e>223)+(e>239);if(r+i>t.length)return{s:n,r:D(t,r-1)};i?3==i?(e=((15&e)<<18|(63&t[r++])<<12|(63&t[r++])<<6|63&t[r++])-65536,n+=String.fromCharCode(55296|e>>10,56320|1023&e)):n+=String.fromCharCode(1&i?(31&e)<<6|63&t[r++]:(15&e)<<12|(63&t[r++])<<6|63&t[r++]):n+=String.fromCharCode(e)}},_t=function(){function t(t){this.ondata=t,Xt?this.t=new TextDecoder:this.p=N}return t.prototype.push=function(t,r){if(this.ondata||I(5),r=!!r,this.t)return this.ondata(this.t.decode(t,{stream:!0}),r),void(r&&(this.t.decode().length&&I(8),this.t=null));this.p||I(4);var e=new n(this.p.length+t.length);e.set(this.p),e.set(t,this.p.length);var i=$t(e),o=i.s,s=i.r;r?(s.length&&I(8),this.p=null):this.p=s,this.ondata(o,r)},t}();_e.DecodeUTF8=_t;var tn=function(){function t(t){this.ondata=t}return t.prototype.push=function(t,n){this.ondata||I(5),this.d&&I(4),this.ondata(nn(t),this.d=n||!1)},t}();function nn(t,r){if(r){for(var e=new n(t.length),i=0;i<t.length;++i)e[i]=t.charCodeAt(i);return e}if(Vt)return Vt.encode(t);var o=t.length,s=new n(t.length+(t.length>>1)),a=0,u=function(t){s[a++]=t};for(i=0;i<o;++i){if(a+5>s.length){var h=new n(a+8+(o-i<<1));h.set(s),s=h}var f=t.charCodeAt(i);f<128||r?u(f):f<2048?(u(192|f>>6),u(128|63&f)):f>55295&&f<57344?(u(240|(f=65536+(1047552&f)|1023&t.charCodeAt(++i))>>18),u(128|f>>12&63),u(128|f>>6&63),u(128|63&f)):(u(224|f>>12),u(128|f>>6&63),u(128|63&f))}return D(s,0,a)}function rn(t,n){if(n){for(var r="",e=0;e<t.length;e+=16384)r+=String.fromCharCode.apply(null,t.subarray(e,e+16384));return r}if(Wt)return Wt.decode(t);var i=$t(t),o=i.s;return(r=i.r).length&&I(8),o}_e.EncodeUTF8=tn,_e.strToU8=nn,_e.strFromU8=rn;var en=function(t){return 1==t?3:t<6?2:9==t?1:0},on=function(t,n){return n+30+ht(t,n+26)+ht(t,n+28)},sn=function(t,n,r){var e=ht(t,n+28),i=rn(t.subarray(n+46,n+46+e),!(2048&ht(t,n+8))),o=n+46+e,s=ft(t,n+20),a=r&&4294967295==s?an(t,o):[s,ft(t,n+24),ft(t,n+42)],u=a[0],h=a[1],f=a[2];return[ht(t,n+10),u,h,i,o+ht(t,n+30)+ht(t,n+32),f]},an=function(t,n){for(;1!=ht(t,n);n+=4+ht(t,n+2));return[lt(t,n+12),lt(t,n+4),lt(t,n+20)]},un=function(t){var n=0;if(t)for(var r in t){var e=t[r].length;e>65535&&I(9),n+=e+4}return n},hn=function(t,n,r,e,i,o,s,a){var u=e.length,h=r.extra,f=a&&a.length,l=un(h);ct(t,n,null!=s?33639248:67324752),n+=4,null!=s&&(t[n++]=20,t[n++]=r.os),t[n]=20,n+=2,t[n++]=r.flag<<1|(o<0&&8),t[n++]=i&&8,t[n++]=255&r.compression,t[n++]=r.compression>>8;var c=new Date(null==r.mtime?Date.now():r.mtime),p=c.getFullYear()-1980;if((p<0||p>119)&&I(10),ct(t,n,p<<25|c.getMonth()+1<<21|c.getDate()<<16|c.getHours()<<11|c.getMinutes()<<5|c.getSeconds()>>1),n+=4,-1!=o&&(ct(t,n,r.crc),ct(t,n+4,o<0?-o-2:o),ct(t,n+8,r.size)),ct(t,n+12,u),ct(t,n+14,l),n+=16,null!=s&&(ct(t,n,f),ct(t,n+6,r.attrs),ct(t,n+10,s),n+=14),t.set(e,n),n+=u,l)for(var v in h){var d=h[v],g=d.length;ct(t,n,+v),ct(t,n+2,g),t.set(d,n+4),n+=4+g}return f&&(t.set(a,n),n+=f),n},fn=function(t,n,r,e,i){ct(t,n,101010256),ct(t,n+8,r),ct(t,n+10,r),ct(t,n+12,e),ct(t,n+16,i)},ln=function(){function t(t){this.filename=t,this.c=Y(),this.size=0,this.compression=0}return t.prototype.process=function(t,n){this.ondata(null,t,n)},t.prototype.push=function(t,n){this.ondata||I(5),this.c.p(t),this.size+=t.length,n&&(this.crc=this.c.d()),this.process(t,n||!1)},t}();_e.ZipPassThrough=ln;var cn=function(){function t(t,n){var r=this;n||(n={}),ln.call(this,t),this.d=new wt(n,(function(t,n){r.ondata(null,t,n)})),this.compression=8,this.flag=en(n.level)}return t.prototype.process=function(t,n){try{this.d.push(t,n)}catch(t){this.ondata(t,null,n)}},t.prototype.push=function(t,n){ln.prototype.push.call(this,t,n)},t}();_e.ZipDeflate=cn;var pn=function(){function t(t,n){var r=this;n||(n={}),ln.call(this,t),this.d=new xt(n,(function(t,n,e){r.ondata(t,n,e)})),this.compression=8,this.flag=en(n.level),this.terminate=this.d.terminate}return t.prototype.process=function(t,n){this.d.push(t,n)},t.prototype.push=function(t,n){ln.prototype.push.call(this,t,n)},t}();_e.AsyncZipDeflate=pn;var vn=function(){function t(t){this.ondata=t,this.u=[],this.d=1}return t.prototype.add=function(t){var r=this;if(this.ondata||I(5),2&this.d)this.ondata(I(4+8*(1&this.d),0,1),null,!1);else{var e=nn(t.filename),i=e.length,o=t.comment,s=o&&nn(o),a=i!=t.filename.length||s&&o.length!=s.length,u=i+un(t.extra)+30;i>65535&&this.ondata(I(11,0,1),null,!1);var h=new n(u);hn(h,0,t,e,a,-1);var f=[h],l=function(){for(var t=0,n=f;t<n.length;t++)r.ondata(null,n[t],!1);f=[]},c=this.d;this.d=0;var p=this.u.length,v=Q(t,{f:e,u:a,o:s,t:function(){t.terminate&&t.terminate()},r:function(){if(l(),c){var t=r.u[p+1];t?t.r():r.d=1}c=1}}),d=0;t.ondata=function(e,i,o){if(e)r.ondata(e,i,o),r.terminate();else if(d+=i.length,f.push(i),o){var s=new n(16);ct(s,0,134695760),ct(s,4,t.crc),ct(s,8,d),ct(s,12,t.size),f.push(s),v.c=d,v.b=u+d+16,v.crc=t.crc,v.size=t.size,c&&v.r(),c=1}else c&&l()},this.u.push(v)}},t.prototype.end=function(){var t=this;2&this.d?this.ondata(I(4+8*(1&this.d),0,1),null,!0):(this.d?this.e():this.u.push({r:function(){1&t.d&&(t.u.splice(-1,1),t.e())},t:function(){}}),this.d=3)},t.prototype.e=function(){for(var t=0,r=0,e=0,i=0,o=this.u;i<o.length;i++)e+=46+(h=o[i]).f.length+un(h.extra)+(h.o?h.o.length:0);for(var s=new n(e+22),a=0,u=this.u;a<u.length;a++){var h;hn(s,t,h=u[a],h.f,h.u,-h.c-2,r,h.o),t+=46+h.f.length+un(h.extra)+(h.o?h.o.length:0),r+=h.b}fn(s,t,this.u.length,e,r),this.ondata(null,s,!0),this.d=2},t.prototype.terminate=function(){for(var t=0,n=this.u;t<n.length;t++)n[t].t();this.d=2},t}();function dn(t,r,e){e||(e=r,r={}),"function"!=typeof e&&I(7);var i={};Rt(t,"",i,r);var o=Object.keys(i),s=o.length,a=0,u=0,h=s,f=Array(s),l=[],c=function(){for(var t=0;t<l.length;++t)l[t]()},p=function(t,n){xn((function(){e(t,n)}))};xn((function(){p=e}));var v=function(){var t=new n(u+22),r=a,e=u-a;u=0;for(var i=0;i<h;++i){var o=f[i];try{var s=o.c.length;hn(t,u,o,o.f,o.u,s);var l=30+o.f.length+un(o.extra),c=u+l;t.set(o.c,c),hn(t,a,o,o.f,o.u,s,u,o.m),a+=16+l+(o.m?o.m.length:0),u=c+s}catch(t){return p(t,null)}}fn(t,a,f.length,e,r),p(null,t)};s||v();for(var d=function(t){var n=o[t],r=i[n],e=r[0],h=r[1],d=Y(),g=e.length;d.p(e);var y=nn(n),m=y.length,b=h.comment,w=b&&nn(b),x=w&&w.length,z=un(h.extra),k=0==h.level?0:8,M=function(r,e){if(r)c(),p(r,null);else{var i=e.length;f[t]=Q(h,{size:g,crc:d.d(),c:e,f:y,m:w,u:m!=n.length||w&&b.length!=x,compression:k}),a+=30+m+z+i,u+=76+2*(m+z)+(x||0)+i,--s||v()}};if(m>65535&&M(I(11,0,1),null),k)if(g<16e4)try{M(null,kt(e,h))}catch(t){M(t,null)}else l.push(zt(e,h,M));else M(null,e)},g=0;g<h;++g)d(g);return c}function gn(t,r){r||(r={});var e={},i=[];Rt(t,"",e,r);var o=0,s=0;for(var a in e){var u=e[a],h=u[0],f=u[1],l=0==f.level?0:8,c=(M=nn(a)).length,p=f.comment,v=p&&nn(p),d=v&&v.length,g=un(f.extra);c>65535&&I(11);var y=l?kt(h,f):h,m=y.length,b=Y();b.p(h),i.push(Q(f,{size:h.length,crc:b.d(),c:y,f:M,m:v,u:c!=a.length||v&&p.length!=d,o:o,compression:l})),o+=30+c+g+m,s+=76+2*(c+g)+(d||0)+m}for(var w=new n(s+22),x=o,z=s-o,k=0;k<i.length;++k){var M;hn(w,(M=i[k]).o,M,M.f,M.u,M.c.length);var S=30+M.f.length+un(M.extra);w.set(M.c,M.o+S),hn(w,o,M,M.f,M.u,M.c.length,M.o,M.m),o+=16+S+(M.m?M.m.length:0)}return fn(w,o,i.length,z,x),w}_e.Zip=vn,_e.zip=dn,_e.zipSync=gn;var yn=function(){function t(){}return t.prototype.push=function(t,n){this.ondata(null,t,n)},t.compression=0,t}();_e.UnzipPassThrough=yn;var mn=function(){function t(){var t=this;this.i=new Mt((function(n,r){t.ondata(null,n,r)}))}return t.prototype.push=function(t,n){try{this.i.push(t,n)}catch(t){this.ondata(t,null,n)}},t.compression=8,t}();_e.UnzipInflate=mn;var bn=function(){function t(t,n){var r=this;n<32e4?this.i=new Mt((function(t,n){r.ondata(null,t,n)})):(this.i=new St((function(t,n,e){r.ondata(t,n,e)})),this.terminate=this.i.terminate)}return t.prototype.push=function(t,n){this.i.terminate&&(t=D(t,0)),this.i.push(t,n)},t.compression=8,t}();_e.AsyncUnzipInflate=bn;var wn=function(){function t(t){this.onfile=t,this.k=[],this.o={0:yn},this.p=N}return t.prototype.push=function(t,r){var e=this;if(this.onfile||I(5),this.p||I(4),this.c>0){var i=Math.min(this.c,t.length),o=t.subarray(0,i);if(this.c-=i,this.d?this.d.push(o,!this.c):this.k[0].push(o),(t=t.subarray(i)).length)return this.push(t,r)}else{var s=0,a=0,u=void 0,h=void 0;this.p.length?t.length?((h=new n(this.p.length+t.length)).set(this.p),h.set(t,this.p.length)):h=this.p:h=t;for(var f=h.length,l=this.c,c=l&&this.d,p=function(){var t,n=ft(h,a);if(67324752==n){s=1,u=a,v.d=null,v.c=0;var r=ht(h,a+6),i=ht(h,a+8),o=2048&r,c=8&r,p=ht(h,a+26),d=ht(h,a+28);if(f>a+30+p+d){var g=[];v.k.unshift(g),s=2;var y,m=ft(h,a+18),b=ft(h,a+22),w=rn(h.subarray(a+30,a+=30+p),!o);4294967295==m?(t=c?[-2]:an(h,a),m=t[0],b=t[1]):c&&(m=-1),a+=d,v.c=m;var x={name:w,compression:i,start:function(){if(x.ondata||I(5),m){var t=e.o[i];t||x.ondata(I(14,"unknown compression type "+i,1),null,!1),(y=m<0?new t(w):new t(w,m,b)).ondata=function(t,n,r){x.ondata(t,n,r)};for(var n=0,r=g;n<r.length;n++)y.push(r[n],!1);e.k[0]==g&&e.c?e.d=y:y.push(N,!0)}else x.ondata(null,N,!0)},terminate:function(){y&&y.terminate&&y.terminate()}};m>=0&&(x.size=m,x.originalSize=b),v.onfile(x)}return"break"}if(l){if(134695760==n)return u=a+=12+(-2==l&&8),s=3,v.c=0,"break";if(33639248==n)return u=a-=4,s=3,v.c=0,"break"}},v=this;a<f-4&&"break"!==p();++a);if(this.p=N,l<0){var d=h.subarray(0,s?u-12-(-2==l&&8)-(134695760==ft(h,u-16)&&4):a);c?c.push(d,!!s):this.k[+(2==s)].push(d)}if(2&s)return this.push(h.subarray(a),r);this.p=h.subarray(a)}r&&(this.c&&I(13),this.p=null)},t.prototype.register=function(t){this.o[t.compression]=t},t}();_e.Unzip=wn;var xn="function"==typeof queueMicrotask?queueMicrotask:"function"==typeof setTimeout?setTimeout:function(t){t()};function zn(t,r,e){e||(e=r,r={}),"function"!=typeof e&&I(7);var i=[],o=function(){for(var t=0;t<i.length;++t)i[t]()},s={},a=function(t,n){xn((function(){e(t,n)}))};xn((function(){a=e}));for(var u=t.length-22;101010256!=ft(t,u);--u)if(!u||t.length-u>65558)return a(I(13,0,1),null),o;var h=ht(t,u+8);if(h){var f=h,l=ft(t,u+16),c=4294967295==l||65535==f;if(c){var p=ft(t,u-12);(c=101075792==ft(t,p))&&(f=h=ft(t,p+32),l=ft(t,p+48))}for(var v=r&&r.filter,d=function(r){var e=sn(t,l,c),u=e[0],f=e[1],p=e[2],d=e[3],g=e[4],y=on(t,e[5]);l=g;var m=function(t,n){t?(o(),a(t,null)):(n&&(s[d]=n),--h||a(null,s))};if(!v||v({name:d,size:f,originalSize:p,compression:u}))if(u)if(8==u){var b=t.subarray(y,y+f);if(p<524288||f>.8*p)try{m(null,Tt(b,{out:new n(p)}))}catch(t){m(t,null)}else i.push(At(b,{size:p},m))}else m(I(14,"unknown compression type "+u,1),null);else m(null,D(t,y,y+f));else m(null,null)},g=0;g<f;++g)d()}else a(null,{});return o}function kn(t,r){for(var e={},i=t.length-22;101010256!=ft(t,i);--i)(!i||t.length-i>65558)&&I(13);var o=ht(t,i+8);if(!o)return{};var s=ft(t,i+16),a=4294967295==s||65535==o;if(a){var u=ft(t,i-12);(a=101075792==ft(t,u))&&(o=ft(t,u+32),s=ft(t,u+48))}for(var h=r&&r.filter,f=0;f<o;++f){var l=sn(t,s,a),c=l[0],p=l[1],v=l[2],d=l[3],g=l[4],y=on(t,l[5]);s=g,h&&!h({name:d,size:p,originalSize:v,compression:c})||(c?8==c?e[d]=Tt(t.subarray(y,y+p),{out:new n(v)}):I(14,"unknown compression type "+c):e[d]=D(t,y,y+p))}return e}_e.unzip=zn,_e.unzipSync=kn;return _e});</script>
+<script>
+let PACK=null,AUD={};
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("trainerPack",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){const db=await idb();return new Promise(res=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}
+async function idbPut(k,v){const db=await idb();return new Promise(res=>{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)})}
+function openPack(ab){const files=fflate.unzipSync(new Uint8Array(ab));const dj=Object.keys(files).find(k=>k.endsWith("data.json"));if(!dj)throw new Error("data.json が無い");
+  PACK=JSON.parse(new TextDecoder().decode(files[dj]));for(const k of Object.keys(files)){const m=k.match(/audio\/([^\/]+)\.mp3$/);if(m)AUD[m[1]]=URL.createObjectURL(new Blob([files[k]],{type:"audio/mpeg"}))}}
+async function boot(){const ov=document.getElementById("packOv");try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  const ab=await idbGet("pack");if(ab){try{openPack(ab);ov.style.display="none";main();return}catch(e){}}
+  ov.style.display="flex";document.getElementById("packFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;document.getElementById("packMsg").textContent="読み込み中…（数秒）";
+    try{const ab=await f.arrayBuffer();openPack(ab);await idbPut("pack",ab);ov.style.display="none";main()}catch(err){document.getElementById("packMsg").textContent="読み込めなかった："+err.message}}}
+
+function main(){
+
+const DATA=PACK.DATA;
+const HOT=PACK.HOT;
+const BEATS=PACK.BEATS;
+const NUC=PACK.NUC;
+const CUE=PACK.CUE;
+const PROS=PACK.PROS;
+const KANA=PACK.KANA;
+const LABEL=PACK.LABEL;
+const LBL=x=>LABEL[x]||("例題"+x);
+const $=id=>document.getElementById(id);
+let ctx=null, buf=null, chunks=[], idx=0, running=false, runId=0, src=null, cache={}, loadedEx=null;
+const S={rapLv:1,rapRate:0.8,rapLoop:2,hot:true,rhythm:true,gram:true,show:5,manual:false,wait:4,speak:5,ex:"11",rep:1,rate:1,ans:"jp",gap:0.25};
+try{Object.assign(S,JSON.parse(localStorage.getItem("drt")||"{}"))}catch(e){}
+if(!S.v2){S.ans="both";S.v2=1}
+function save(){try{localStorage.setItem("drt",JSON.stringify(S))}catch(e){}}
+
+function syncUI(){
+  $("wait").value=S.wait;$("vWait").textContent=S.wait+" 秒";
+  $("speak").value=S.speak;$("vSpeak").textContent="＋"+S.speak+" 秒";
+  $("show").value=S.show;$("vShow").textContent=S.manual?"タップするまで":S.show+" 秒";$("show").disabled=S.manual;
+  document.querySelectorAll("#manSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.m==="1")===S.manual));
+  document.querySelectorAll("#hotSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.h==="1")===S.hot));
+  document.querySelectorAll("#rhySeg button").forEach(b=>b.classList.toggle("on",(b.dataset.y==="1")===S.rhythm));
+  document.querySelectorAll("#gramSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.g==="1")===S.gram));
+  $("rep").value=S.rep;$("vRep").textContent=S.rep+" 回";
+  $("gap").value=S.gap;$("vGap").textContent=S.gap+" 秒";
+  document.querySelectorAll("#rateSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.r===S.rate));$("rate").value=S.rate;$("vRate").textContent=(+S.rate).toFixed(2)+" 倍";
+  document.querySelectorAll("#ansSeg button").forEach(b=>b.classList.toggle("on",b.dataset.a===S.ans));
+}
+["show","wait","speak","rep","gap"].forEach(k=>$(k).addEventListener("input",e=>{S[k]=+e.target.value;save();syncUI()}));
+$("gap").addEventListener("change",()=>{if(buf&&loadedEx==="file"){chunks=detect(buf,S.gap);idx=0;renderList();info()}});
+document.querySelectorAll("#rateSeg button").forEach(b=>b.onclick=()=>{S.rate=+b.dataset.r;save();syncUI()});
+$("rate").addEventListener("input",e=>{S.rate=+e.target.value;save();syncUI()});
+document.querySelectorAll("#hotSeg button").forEach(b=>b.onclick=()=>{S.hot=b.dataset.h==="1";save();syncUI()});
+document.querySelectorAll("#hotScope button").forEach(b=>b.onclick=()=>{S.hotScope=b.dataset.s;save();renderHot()});
+document.querySelectorAll("#hotKind button").forEach(b=>b.onclick=()=>{S.hotKind=b.dataset.k;save();renderHot()});
+$("hotAll").onclick=()=>{if(hotRunning){hotRunning=false;stop();$("hotAll").textContent="▶ 一覧を順に再生";loadSrc(S.ex);return}
+  unlock();stop();const my=++runId;hotRunning=true;$("hotAll").textContent="■ 止める";drillHot(hotList().map(([x,h])=>[x,h]),my).then(()=>loadSrc(S.ex))};
+document.querySelectorAll("#rhySeg button").forEach(b=>b.onclick=()=>{S.rhythm=b.dataset.y==="1";save();syncUI()});
+document.querySelectorAll("#gramSeg button").forEach(b=>b.onclick=()=>{S.gram=b.dataset.g==="1";save();syncUI()});
+document.querySelectorAll("#manSeg button").forEach(b=>b.onclick=()=>{S.manual=b.dataset.m==="1";save();syncUI()});
+document.querySelectorAll("#ansSeg button").forEach(b=>b.onclick=()=>{S.ans=b.dataset.a;save();syncUI()});
+
+function renderList(){
+  const ol=$("list");ol.innerHTML="";
+  chunks.forEach((c,i)=>{const li=document.createElement("li");
+    li.textContent=c.en?c.en:`${c.s.toFixed(1)}–${c.e.toFixed(1)} 秒（${(c.e-c.s).toFixed(1)}秒）`;
+    li.onclick=()=>{idx=i;stop();unlock();start()};ol.appendChild(li)});
+  mark();
+}
+function mark(){try{$("fWave").innerHTML="";$("fScore").innerHTML="";$("fOne").style.display="none";$("fMeRow").style.display="none";modelSeg=null}catch(e){}setTimeout(()=>{try{renderVoice()}catch(e){}},0);setTimeout(()=>{try{renderFast()}catch(e){}},0);if(askHist.length&&!askBusy&&$("askPanel").style.display==="none"){askHist=[]}setTimeout(()=>{try{renderRap()}catch(e){}},0);document.querySelectorAll("#list li").forEach((li,i)=>li.classList.toggle("cur",i===idx));$("pos").textContent=(idx+1)+" / "+chunks.length}
+
+const el=new Audio();el.preload="auto";try{el.preservesPitch=true;el.webkitPreservesPitch=true}catch(e){}el.setAttribute("playsinline","");
+let elUrl=null,unlocked=false,fileUrl=null,segActive=false;
+function makeBeep(){const sr=22050,n=Math.floor(sr*0.16),b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const env=Math.min(1,i/200)*Math.min(1,(n-i)/600);v.setInt16(44+i*2,Math.sin(2*Math.PI*880*i/sr)*9000*env,true)}
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+const beepEl=new Audio(makeBeep());beepEl.preload="auto";
+const blobs={};
+async function curUrl(){if(S.ex==="file")return fileUrl;if(!blobs[S.ex]){phaseUI("読み込み中…","var(--sub)","");const r=await fetch(AUD[S.ex]);blobs[S.ex]=URL.createObjectURL(await r.blob())}return blobs[S.ex]}
+function unlock(){
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  if(!el.src){el.src=beepEl.src;elUrl=null}
+  if(unlocked)return;unlocked=true;
+  el.muted=true;const p=el.play();if(p)p.then(()=>{if(!segActive)el.pause();el.muted=false}).catch(()=>{el.muted=false});
+  beepEl.muted=true;const q=beepEl.play();if(q)q.then(()=>{beepEl.pause();beepEl.currentTime=0;beepEl.muted=false}).catch(()=>{beepEl.muted=false});
+}
+async function ensureCtx(){
+  const u=await curUrl();if(elUrl!==u){segActive=true;el.pause();el.src=u;elUrl=u;segActive=false}
+  if(el.readyState<1){phaseUI("読み込み中…","var(--sub)","");await new Promise(r=>{const f=()=>{el.removeEventListener("loadedmetadata",f);r()};el.addEventListener("loadedmetadata",f);el.load();setTimeout(r,8000)})}
+  el.muted=false;
+}
+function beep(){try{beepEl.currentTime=0;const p=beepEl.play();if(p)p.catch(()=>{})}catch(e){}}
+let segTimer=null;
+function playSeg(c){return new Promise(async r=>{segActive=true;el.muted=false;try{el.pause();el.playbackRate=S.rate;el.currentTime=c.s;await el.play()}catch(e){segActive=false;phaseUI("音が出せない","var(--sub)","もう一度▶を押す");return r()}
+  clearInterval(segTimer);segTimer=setInterval(()=>{if(el.currentTime>=c.e||el.paused||el.ended){clearInterval(segTimer);el.pause();segActive=false;r()}},15)})}
+function phaseUI(name,color,hint){$("phase").textContent=name;$("phase").style.color=color;$("hint").textContent=hint}
+function countdown(sec,my){return new Promise(r=>{if(sec<=0)return r();const t0=performance.now();
+  (function tick(){if(my!==runId)return r();const el=(performance.now()-t0)/1000;
+    $("prog").style.width=Math.min(100,el/sec*100)+"%";$("left").textContent=Math.max(0,sec-el).toFixed(1)+" 秒";
+    if(el>=sec)return r();requestAnimationFrame(tick)})()})}
+function showAns(c){const a=$("answer");if(S.ans==="off"){a.innerHTML='<span class="small">答え非表示</span>';return}
+  const jp=c.jp||"（この音声には日本語メモがない）";let h=(S.ans!=="jp"&&c.en?'<div class="en">'+(S.rhythm?rhythm(c.en):c.en)+'</div>':"")+(S.ans!=="en"?'<div class="jp">'+jp+'</div>':"");
+  if(S.gram&&c.g&&c.g.length){h+='<div class="gram">'+c.g.map(([tag,note])=>{const others=(IDX[tag]||[]).filter(o=>!(o[0]===S.ex&&o[1]===idx));
+    return '<div class="gi"><b>'+tag+'</b>　'+note+(others.length?'<div class="oth">ほかに：'+others.map(o=>'<a data-x="'+o[0]+'" data-i="'+o[1]+'">'+LBL(o[0])+'-'+(o[1]+1)+'</a>').join(' ')+'</div>':'')+'</div>'}).join('')+'</div>'}
+  const hs=(HOT[S.ex]||{})[String(idx)]||[];
+  if(S.hot&&hs.length){h+='<div class="hot"><div class="hh">音のメモ（速い所をカタカナで無理矢理書くと）</div>'+hs.map((x,j)=>'<div class="hi"><span class="kind">'+x.t+'</span> <b>'+x.p+'</b><div class="kana">'+x.k+'</div><div class="why">'+x.w+'</div><button class="hb" data-hx="'+S.ex+'" data-hc="'+idx+'" data-hj="'+j+'">▶ 0.5→0.75→等速</button></div>').join('')+'</div>'}
+  a.innerHTML=h;bindJumps(a);bindHot(a)}
+const FW=new Set(["a", "an", "the", "and", "or", "but", "nor", "so", "if", "as", "than", "that", "this", "these", "those", "which", "who", "whom", "whose", "what", "when", "while", "to", "of", "in", "on", "at", "by", "for", "from", "with", "into", "over", "about", "through", "along", "up", "out", "is", "are", "was", "were", "be", "been", "being", "am", "have", "has", "had", "do", "does", "did", "can", "could", "will", "would", "shall", "should", "may", "might", "must", "it", "its", "they", "them", "their", "he", "him", "his", "she", "her", "we", "us", "our", "you", "your", "i", "me", "my", "there", "here", "gonna", "like"]);
+function rhythm(s){return s.split(/(\s+)/).map(w=>{const k=w.toLowerCase().replace(/[^a-z']/g,"").replace(/'.*$/,"");if(!k)return w;return FW.has(k)?'<span class="fw">'+w+'</span>':'<span class="cw">'+w+'</span>'}).join("")}
+async function loadSrc(x){const keep=S.ex;S.ex=x;const u=await curUrl();S.ex=keep;
+  if(elUrl!==u){segActive=true;el.pause();el.src=u;elUrl=u;segActive=false;
+    await new Promise(r=>{const f=()=>{el.removeEventListener("loadedmetadata",f);r()};el.addEventListener("loadedmetadata",f);el.load();setTimeout(r,8000)})}}
+function playRange(s,e,rate){return new Promise(async r=>{segActive=true;try{el.pause();el.playbackRate=rate;el.currentTime=s;await el.play()}catch(err){segActive=false;return r()}
+  clearInterval(segTimer);segTimer=setInterval(()=>{if(el.currentTime>=e||el.paused||el.ended){clearInterval(segTimer);el.pause();segActive=false;r()}},15)})}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function drillHot(list,my){for(const [x,h] of list){if(my!==runId)return;await loadSrc(x);
+    $("hotNow").textContent=LBL(x)+"： "+h.p+" ／ "+h.k;
+    for(const rt of [0.5,0.75,1,1]){if(my!==runId)return;await playRange(h.s,h.e,rt);await sleep(1300)}
+    await sleep(600)}
+  if(my===runId){$("hotNow").textContent="おわり";hotRunning=false;$("hotAll").textContent="▶ 一覧を順に再生"}}
+let hotRunning=false;
+function bindHot(root){root.querySelectorAll("button[data-hj]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();unlock();
+  const wasEx=S.ex;stop();const my=++runId;const h=HOT[b.dataset.hx][b.dataset.hc][+b.dataset.hj];hotRunning=true;$("hotAll").textContent="■ 止める";
+  drillHot([[b.dataset.hx,h]],my).then(()=>{loadSrc(S.ex)})})}
+function hotList(){const out=[];const xs=S.hotScope==="all"?Object.keys(HOT):[S.ex];
+  xs.forEach(x=>Object.keys(HOT[x]||{}).sort((a,b)=>a-b).forEach(ci=>HOT[x][ci].forEach((h,j)=>{if(!S.hotKind||S.hotKind===h.t)out.push([x,h,ci,j])})));return out}
+function renderHot(){const l=hotList();$("hotList").innerHTML=l.map(([x,h,ci,j])=>'<div class="hi"><span class="kind">'+h.t+'</span> <b>'+h.p+'</b> <span class="small">'+LBL(x)+'-'+(+ci+1)+'</span><div class="kana">'+h.k+'</div><div class="why">'+h.w+'</div><button class="hb" data-hx="'+x+'" data-hc="'+ci+'" data-hj="'+j+'">▶ 0.5→0.75→等速</button></div>').join('')||'<div class="small">この素材には難所メモがまだない</div>';bindHot($("hotList"));
+  document.querySelectorAll("#hotScope button").forEach(b=>b.classList.toggle("on",b.dataset.s===(S.hotScope||"cur")));
+  document.querySelectorAll("#hotKind button").forEach(b=>b.classList.toggle("on",b.dataset.k===(S.hotKind||"")))}
+
+const clickEl=new Audio();clickEl.preload="auto";clickEl.setAttribute("playsinline","");
+function wavFromClicks(evts,dur){const sr=22050,n=Math.floor(sr*dur),b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  const buf=new Float32Array(n);
+  for(const e of evts){const f=e.acc?1000:1700,len=Math.floor(sr*(e.acc?0.07:0.035)),st=Math.floor(e.t*sr),amp=e.acc?0.75:(e.pre?0.35:0.5);
+    for(let i=0;i<len&&st+i<n;i++){buf[st+i]+=Math.sin(2*Math.PI*f*i/sr)*amp*Math.exp(-i/(len/4))}}
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,buf[i]))*30000,true);
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+function rapWords(){const bw=(BEATS[S.ex]||[])[idx];const c=chunks[idx];if(!bw)return null;
+  const pr=(PROS[S.ex]||{})[idx];
+  const ws=bw.map(([w,s,e],i)=>({w,s,e,cw:pr?pr.w[i][2]>=2:!FW.has(w.toLowerCase().replace(/'.*$/,"")),lv:pr?pr.w[i][2]:0}));
+  if(pr){if(pr.n!=null&&ws[pr.n])ws[pr.n].nuc=true;return ws}
+  const ov=(NUC[S.ex]||{})[idx];if(ov!=null&&ws[ov]){ws[ov].nuc=true;ws[ov].cw=true}else{for(let i=ws.length-1;i>=0;i--){if(ws[i].cw){ws[i].nuc=true;break}}}return ws}
+function renderRap(){const c=chunks[idx];if(!c)return;$("rapPos").textContent=LBL(S.ex)+" チャンク "+(idx+1)+" / "+chunks.length;
+  $("rapMsg").innerHTML='<span class="small">伝えたいこと</span><br>'+(S.rapLv>=3?'<span class="small">（Lv3以上は隠す。最後に「持っておくもの」で確認）</span>':(c.jp||""));
+  const ws=rapWords();
+  const ph=(CUE[S.ex]||{})[idx];curPh=-1;
+  if(ws&&ph){$("rapText").innerHTML=ph.map(([a,b,cue],p)=>'<span class="ph" id="ph'+p+'"><span class="phw">'+ws.slice(a,b+1).map((x,k)=>{const i=a+k;return '<span id="rw'+i+'" class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+'">'+x.w+'</span>'}).join("")+'</span><span class="phc'+(S.rapLv>1?" hidec":"")+'">'+cue+'</span>'+(((KANA[S.ex]||{})[idx]||{})[p]?'<span class="phk">⚡ '+KANA[S.ex][idx][p]+'</span>':'')+'</span>').join("")}
+  else $("rapText").innerHTML=ws?ws.map((x,i)=>'<span id="rw'+i+'" class="rw '+(x.cw?"cw":"fw")+(x.nuc?" nuc":"")+'">'+x.w+'</span>').join(""):c.en;
+  renderPros(ws);
+  $("cueBox").textContent="";$("holdBox").innerHTML='<span class="small">チャンクの最後に「持っておくもの」がここに出る</span>';
+  document.querySelectorAll("#rapLvSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.l===S.rapLv));
+  $("rapLvNote").textContent=["","各フレーズの想起を見ながら、音と意味を結ぶ。読み終えたフレーズは薄くなる＝頭から手放す","想起を隠す。フレーズの瞬間に0.5秒だけ答えが出る。それより先に浮かんでいたら合格","答えは0.15秒だけ。ほぼ答え合わせなしで、自分の想起だけで進む","答えは出ない。最後に「持っておくもの」だけを確認する"][S.rapLv];
+  $("rapRate").value=S.rapRate;$("vRapRate").textContent=(+S.rapRate).toFixed(2)+" 倍";document.querySelectorAll("#rapRateSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.r===+S.rapRate));$("rapLoop").value=S.rapLoop;$("vRapLoop").textContent=S.rapLoop+" 回"}
+
+function renderPros(ws){const box=$("prosBox");const pr=(PROS[S.ex]||{})[idx];const c=chunks[idx];
+  if(!pr||!ws){box.innerHTML="";box.style.display="none";return}box.style.display="block";
+  const t0=ws[0].s-0.08,T=ws[ws.length-1].e+0.08-t0,W=340,H=124,base=H-22,top=8;const X=t=>((t+c.s-t0)/T)*W;
+  let svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="none" style="display:block">';
+  ws.forEach((x,i)=>{const p=pr.w[i];const loud=Math.max(0,Math.min(1,(p[0]+18)/18));const h=12+loud*42;const x0=X(x.s-c.s),w=Math.max(2,X(x.e-c.s)-x0-1);
+    const col=p[2]===3?"var(--speak)":(p[2]===2?"var(--acc)":"var(--line)");
+    svg+='<rect class="pb" data-i="'+i+'" x="'+x0.toFixed(1)+'" y="'+(base-h).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+col+'" opacity="'+(p[2]===1?0.7:0.9)+'"/>';
+    if(p[2]>=2)svg+='<text x="'+(x0+w/2).toFixed(1)+'" y="'+(H-8-(i%2)*0)+'" font-size="'+(p[2]===3?10:8.5)+'" font-weight="'+(p[2]===3?800:500)+'" text-anchor="middle" fill="currentColor">'+x.w+'</text>'});
+  if(pr.c.length){const ys=pr.c.map(q=>q[1]);const mn=Math.min(-6,...ys),mx=Math.max(6,...ys);const Y=v=>top+(1-(v-mn)/(mx-mn))*40;
+    let d="",last=-1;pr.c.forEach(q=>{if(q[0]+c.s<t0||q[0]+c.s>t0+T)return;const x=X(q[0]);d+=(last<0||q[0]-last>0.09?"M":"L")+x.toFixed(1)+" "+Y(q[1]).toFixed(1)+" ";last=q[0]});
+    svg+='<path d="'+d+'" fill="none" stroke="var(--think)" stroke-width="2" stroke-linecap="round"/>'}
+  svg+='<line id="ph" x1="0" x2="0" y1="0" y2="'+(H-18)+'" stroke="currentColor" stroke-width="1" opacity="0"/></svg>';
+  box.innerHTML='<div class="small">実測した発音の楽譜：<b style="color:var(--think)">線</b>＝声の高さ　<b>高さ</b>＝声の大きさ　<b>幅</b>＝長さ　色＝強さ（緑が一番強い）。棒をタップでその語だけ0.6倍→等速</div>'+svg;
+  box.querySelectorAll("rect.pb").forEach(r=>r.onclick=async()=>{rapUnlock();rapStop();const tok=rapTok;const x=ws[+r.dataset.i];await loadSrc(S.ex);
+    for(const rt of [0.6,1]){if(tok!==rapTok)return;await playRange(Math.max(c.s,x.s-0.03),Math.min(c.e,x.e+0.04),rt);await sleep(350)}})}
+function movePH(t){const l=document.getElementById("ph");const c=chunks[idx];if(!l||!c)return;if(t<0){l.setAttribute("opacity","0");return}
+  const ws2=rapWords();const t0=ws2[0].s-0.08,T=ws2[ws2.length-1].e+0.08-t0;const x=((t-t0)/T)*340;l.setAttribute("x1",x);l.setAttribute("x2",x);l.setAttribute("opacity","0.7")}
+
+let curPh=-1,cueTimer=null;
+function onPhrase(p){const ph=(CUE[S.ex]||{})[idx];if(!ph)return;
+  for(let q=0;q<ph.length;q++){const e=$("ph"+q);if(e){e.classList.toggle("past",q<p);e.classList.toggle("cur",q===p)}}
+  if(p<0)return;const cue=ph[p][2];clearTimeout(cueTimer);
+  if(S.rapLv===1){$("cueBox").textContent=cue}
+  else if(S.rapLv===2||S.rapLv===3){$("cueBox").textContent=cue;cueTimer=setTimeout(()=>{$("cueBox").textContent=""},S.rapLv===2?500:150)}
+  else{$("cueBox").textContent=""}}
+function showHold(){const c=chunks[idx];$("cueBox").textContent="";$("holdBox").innerHTML='<span class="small">持っておくのはこれだけ（他は手放す）</span><br><b>'+(c.jp||"")+'</b>';
+  const ph=(CUE[S.ex]||{})[idx]||[];ph.forEach((_,q)=>{const e=$("ph"+q);if(e){e.classList.add("past");e.classList.remove("cur")}})}
+function lightAt(ws,tAbs){movePH(tAbs);let k=-1;for(let i=0;i<ws.length;i++){if(tAbs>=ws[i].s-0.02)k=i}
+  const ph=(CUE[S.ex]||{})[idx];if(ph){let p=-1;if(k>=0)ph.forEach(([a,b],q)=>{if(k>=a&&k<=b)p=q});if(p!==curPh&&p>=0){curPh=p;onPhrase(p)}}
+  ws.forEach((x,i)=>{const el2=$("rw"+i);if(el2)el2.classList.toggle("on",i===k)})}
+let rapTok=0;
+function rapModel(tok){const ws=rapWords(),c=chunks[idx];return new Promise(async r=>{await loadSrc(S.ex);if(tok!==rapTok)return r();
+  $("rapState").textContent="お手本";curPh=-1;onPhrase(-1);$("holdBox").innerHTML="&nbsp;";let go=true;(function f(){if(!go)return;if(ws)lightAt(ws,el.currentTime);requestAnimationFrame(f)})();
+  await playRange(c.s,c.e,S.rapRate);go=false;if(ws)lightAt(ws,-1);showHold();r()})}
+function rapSelf(tok){const ws=rapWords(),c=chunks[idx];return new Promise(r=>{if(!ws){r();return}
+  const rate=S.rapRate,beats=ws.filter(x=>x.cw);const t0=ws[0].s;
+  const gaps=[];for(let i=1;i<beats.length;i++)gaps.push((beats[i].s-beats[i-1].s)/rate);gaps.sort((a,b)=>a-b);
+  const iv=Math.min(0.9,Math.max(0.35,gaps.length?gaps[Math.floor(gaps.length/2)]:0.5));const ci=iv*2;
+  const evts=[{t:0.05,pre:true},{t:0.05+iv,pre:true}].concat(beats.map(x=>({t:0.05+ci+(x.s-t0)/rate,acc:!!x.nuc})));
+  const dur=0.05+ci+(ws[ws.length-1].e-t0)/rate+0.4;
+  clickEl.src=wavFromClicks(evts,dur);$("rapState").textContent="カウント→自分で";curPh=-1;onPhrase(-1);$("holdBox").innerHTML="&nbsp;";
+  let go=true;(function f(){if(!go)return;const tr=clickEl.currentTime-0.05-ci;lightAt(ws,tr<0?-1:t0+tr*rate);requestAnimationFrame(f)})();
+  clickEl.onended=()=>{go=false;lightAt(ws,-1);showHold();r()};const p=clickEl.play();if(p)p.catch(()=>{go=false;r()});
+  const chk=setInterval(()=>{if(tok!==rapTok){clearInterval(chk);clickEl.pause();go=false;lightAt(ws,-1);r()}else if(clickEl.ended)clearInterval(chk)},100)})}
+function rapStop(){rapTok++;try{clickEl.pause();el.pause();clearInterval(segTimer)}catch(e){}$("rapState").textContent=""}
+function rapUnlock(){unlock();if(!clickEl.dataset.u){clickEl.dataset.u=1;clickEl.src=beepEl.src;clickEl.muted=true;const p=clickEl.play();if(p)p.then(()=>{clickEl.pause();clickEl.muted=false}).catch(()=>{clickEl.muted=false})}}
+$("rapModel").onclick=async()=>{rapUnlock();stop();rapStop();const tok=rapTok;await rapModel(tok);$("rapState").textContent=""};
+$("rapSelf").onclick=async()=>{rapUnlock();stop();rapStop();const tok=rapTok;await rapSelf(tok);$("rapState").textContent=""};
+$("rapBoth").onclick=async()=>{rapUnlock();stop();rapStop();const tok=rapTok;
+  for(let k=0;k<S.rapLoop&&tok===rapTok;k++){await rapModel(tok);if(tok!==rapTok)break;await sleep(700);await rapSelf(tok);if(tok!==rapTok)break;await sleep(900)}
+  if(tok===rapTok)$("rapState").textContent="おわり"};
+$("rapStop").onclick=rapStop;
+document.querySelectorAll("#rapLvSeg button").forEach(b=>b.onclick=()=>{S.rapLv=+b.dataset.l;save();renderRap()});
+$("rapPrev").onclick=()=>{rapStop();stop();idx=Math.max(0,idx-1);mark();renderRap()};
+$("rapNext").onclick=()=>{rapStop();stop();idx=Math.min(chunks.length-1,idx+1);mark();renderRap()};
+$("rapRate").addEventListener("input",e=>{S.rapRate=+e.target.value;save();renderRap()});
+document.querySelectorAll("#rapRateSeg button").forEach(b=>b.onclick=()=>{S.rapRate=+b.dataset.r;save();renderRap()});
+$("rapLoop").addEventListener("input",e=>{S.rapLoop=+e.target.value;save();renderRap()});
+
+
+const MENU=[
+ {m:3,t:"理解：英文・日本語・文法メモを読んで意味を100%にする",go:"mainCard",n:"分からない音は練習できない。まず意味を確定させる"},
+ {m:5,t:"難所ドリル（この素材）：カタカナ→0.5倍→等速",go:"hotCard",n:"崩れた音の記憶を上書き（つながる音・消える音）"},
+ {m:10,t:"ラップ音読：①お手本→②ビートで自分。0.7→0.9→1.0倍",go:"rapCard",n:"強拍と核を体で覚える。伝えたいことを思い浮かべながら"},
+ {m:10,t:"遅延リピート：聞く→意味→ピッ→英語",go:"mainCard",n:"意味から英語を組み立て直す。8割言えたら間を縮める"},
+ {m:5,t:"早口ゾーン：目標の速さで言い切る（1.3→1.6→2.0）",go:"fastCard",n:"弱い音を削って速くする。2回連続クリアで0.1倍上げる"},
+ {m:5,t:"シャドーイング：元音声を止めずに追いかける（等速）",go:"mainCard",n:"意味が入った状態で、速さとリズムを体に入れる"},
+ {m:7,t:"出力：日本語メモだけ見て英文を書く／英語1文で要約",go:"mainCard",n:"書けなかった所＝まだ自分の文法になっていない所"},
+ {m:10,t:"復習：前日・3日前・1週間前の素材を遅延リピートだけ1周",go:"mainCard",n:"間隔を空けて思い出すほど長く残る"}];
+function todayKey(){const d=new Date();return "menu-"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function renderMenu(){let done={};try{done=JSON.parse(localStorage.getItem(todayKey())||"{}")}catch(e){}
+  $("menuDate").textContent=new Date().toLocaleDateString("ja-JP");
+  $("menuList").innerHTML=MENU.map((x,i)=>'<div class="mi'+(done[i]?" done":"")+'"><label><input type="checkbox" data-mi="'+i+'"'+(done[i]?" checked":"")+'> <b>'+(i+1)+'. '+x.t+'</b> <span class="small">'+x.m+'分</span></label><div class="why">'+x.n+'</div><button class="hb" data-go="'+x.go+'">ここへ移動</button></div>').join("");
+  $("menuList").querySelectorAll("input[data-mi]").forEach(c=>c.onchange=()=>{done[c.dataset.mi]=c.checked;try{localStorage.setItem(todayKey(),JSON.stringify(done))}catch(e){}renderMenu()});
+  $("menuList").querySelectorAll("button[data-go]").forEach(b=>b.onclick=()=>{const g=$(b.dataset.go);if(g)g.scrollIntoView({behavior:"smooth",block:"start"})})}
+
+
+let sampleFn=null,askHist=[],askBusy=false,askAbort=null;
+(async()=>{try{const s=await claude.use("sample");if(s){sampleFn=s;$("askFab").style.display="block"}}catch(e){}})();
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}
+function ctxText(){const c=chunks[idx]||{};const g=(c.g||[]).map(x=>x[0]+"："+x[1]).join(" / ");
+  const hs=((HOT[S.ex]||{})[String(idx)]||[]).map(h=>h.p+"（"+h.k+"）").join(" / ");
+  const all=(chunks||[]).map((x,i)=>(i===idx?">> ":"   ")+x.en).join("\n");
+  return "素材："+LBL(S.ex)+"　チャンク"+(idx+1)+"/"+chunks.length+"\n今のチャンクの英文："+(c.en||"")+"\n日本語メモ："+(c.jp||"")+"\n文法メモ："+(g||"なし")+"\n音のメモ："+(hs||"なし")+"\n素材全体（>> が今のチャンク）：\n"+all}
+const ASK_SYS="あなたは東大理三を目指す学習者の英語の家庭教師です。学習者は英語の音声を聞きながら、遅延リピート・ラップ音読のトレーナーで練習中に質問しています。\n答え方のルール：\n・日本語で答える。学習者を「お前」と呼ばない。\n・「違う」など否定から入らない。まず質問の良い着眼点を具体的に一言認め、そのうえで誤りがあれば正しい理解へはっきり導く。\n・ファインマン流：仕組みを一番簡単な言葉で、具体例（できれば今のチャンクの英文）から説明する。専門用語は例の後に名前として出す。\n・スマホで読むので短く。結論を最初に1〜2文。そのあと理由と例。全体で250字〜500字程度。\n・関連して次に湧きそうな疑問を1つ挙げ、その答えも短く付ける（「次の疑問：〜 → 〜」の形）。\n・強調は **太字** だけ使ってよい。表や見出しは使わない。\n・発音の質問ならカタカナで無理矢理書くとどうなるかも添える。";
+function renderLog(){$("askLog").innerHTML=askHist.map(m=>m.role==="user"?'<div class="qU">'+esc(m.content.split("\n【質問】")[1]||m.content)+'</div>':'<div class="qA">'+md(m.content)+'</div>').join("");$("askLog").scrollTop=1e9}
+async function ask(q){if(!sampleFn||askBusy||!q.trim())return;askBusy=true;$("askSend").textContent="…";
+  const first=askHist.length===0;const content=(first?"【練習中の文脈】\n"+ctxText()+"\n":"【今のチャンク】"+(chunks[idx]||{}).en+"\n")+"\n【質問】"+q.trim();
+  askHist.push({role:"user",content});const msgs=[{role:"user",content:ASK_SYS+"\n\n"+askHist[0].content},...askHist.slice(1)];
+  askHist.push({role:"assistant",content:"考え中…"});renderLog();
+  askAbort=new AbortController();
+  try{const r=await sampleFn(msgs.length===1?msgs[0].content:msgs,{cache:false,signal:askAbort.signal,onText:({text})=>{askHist[askHist.length-1].content=text;renderLog()}});
+    askHist[askHist.length-1].content=r.text||askHist[askHist.length-1].content;
+    try{const log=JSON.parse(localStorage.getItem("askLog")||"[]");log.unshift({t:Date.now(),ex:S.ex,ci:idx,q:q.trim(),a:r.text});localStorage.setItem("askLog",JSON.stringify(log.slice(0,50)))}catch(e){}
+  }catch(e){askHist[askHist.length-1].content=e&&e.code==="rate_limited"?"今は質問が混み合っている。少し時間をおいてからもう一度。":(e&&e.code==="not_granted"?"Claudeへの質問が許可されていない。":"うまく答えを受け取れなかった。もう一度送ってみて。")}
+  askBusy=false;$("askSend").textContent="送信";renderLog()}
+function openAsk(){const c=chunks[idx]||{};$("askCtx").textContent=LBL(S.ex)+" チャンク"+(idx+1)+"："+(c.en||"");
+  const chips=["この文の構造を図解して","この文法をもっと詳しく","速い所の発音のコツ","同じ型の例文を3つ","東大でどう出る？"];
+  $("askChips").innerHTML=chips.map(x=>'<button class="chip">'+esc(x)+'</button>').join("");
+  $("askChips").querySelectorAll("button").forEach(b=>b.onclick=()=>ask(b.textContent));
+  $("askPanel").style.display="flex";renderLog()}
+$("askFab").onclick=()=>{if(askHist.length&&askHist[0].content.indexOf((chunks[idx]||{}).en||"@@")<0){askHist=[]}openAsk()};
+$("askClose").onclick=()=>{$("askPanel").style.display="none";try{askAbort&&askAbort.abort()}catch(e){}};
+$("askSend").onclick=()=>{const q=$("askText").value;$("askText").value="";ask(q)};
+
+
+let bgTimeline=[],bgBlobUrl=null,bgRendered=null,bgRunning=false,dlApi=null;
+(async()=>{try{const d=await claude.use("downloads");if(d){dlApi=d}}catch(e){}})();
+async function decodeEx(x){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)()}
+  const r=await fetch(AUD[x]);const ab=await r.arrayBuffer();return await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej))}
+function encodeWav(buf){const ch=buf.getChannelData(0),sr=buf.sampleRate,n=ch.length,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,ch[i]))*32767,true);return new Blob([b],{type:"audio/wav"})}
+function exList(){const keys=Object.keys(DATA);const i=keys.indexOf(S.ex);return keys.slice(i,i+(S.bgN||1)).filter(k=>DATA[k])}
+async function renderBg(){const mode=S.bgMode||"drill",rate=+S.rate||1,SR=22050;const list=exList();
+  $("bgInfo").textContent="音声を準備中…";const bufs={};for(const x of list)bufs[x]=await decodeEx(x);
+  const plan=[];let T=0.3;
+  list.forEach((x,xi)=>{const ch=DATA[x];const start=xi===0?idx:0;
+    if(mode==="raw"){const a=ch[start].s,e=ch[ch.length-1].e;plan.push({x,ci:start,t:T,s:a,d:e-a});T+=e-a+1.5*rate;return}
+    for(let ci=start;ci<ch.length;ci++){const c=ch[ci],d=c.e-c.s;
+      for(let k=0;k<(mode==="drill"?S.rep:1);k++){plan.push({x,ci,t:T,s:c.s,d});T+=d;
+        if(mode==="drill"){T+=S.wait*rate;plan.push({beep:true,t:T});T+=0.2*rate+(d/rate+S.speak)*rate+0.5*rate}else{T+=0.8*rate}}}
+    T+=1.2*rate});
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;const off=new OAC(1,Math.ceil((T+0.5)*SR),SR);
+  for(const p of plan){if(p.beep){const o=off.createOscillator(),g=off.createGain();o.frequency.value=880;g.gain.setValueAtTime(0.0001,p.t);g.gain.exponentialRampToValueAtTime(0.25,p.t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,p.t+0.15*rate);o.connect(g).connect(off.destination);o.start(p.t);o.stop(p.t+0.17*rate);continue}
+    const s=off.createBufferSource();s.buffer=bufs[p.x];s.connect(off.destination);s.start(p.t,p.s,p.d)}
+  const out=await off.startRendering();bgRendered=out;
+  bgTimeline=plan.filter(p=>!p.beep).map(p=>({x:p.x,ci:p.ci,t:p.t}));
+  if(bgBlobUrl)URL.revokeObjectURL(bgBlobUrl);bgBlobUrl=URL.createObjectURL(encodeWav(out));
+  return {dur:T/rate,list}}
+async function startBg(){if(bgRunning){stopBg();return}
+  unlock();stop();rapStop();$("bgMake").textContent="準備中…";
+  try{const info=await renderBg();segActive=true;el.pause();el.src=bgBlobUrl;elUrl=null;el.playbackRate=+S.rate||1;
+    try{el.preservesPitch=true;el.webkitPreservesPitch=true}catch(e){}
+    await el.play();bgRunning=true;$("bgMake").textContent="■ 止める";
+    $("bgInfo").textContent=info.list.map(LBL).join("・")+"　約"+Math.round(info.dur/60*10)/10+"分。画面を消しても流れる（止まる場合はSafariで開く）";
+    if(dlApi&&window.AudioEncoder)$("bgSave").style.display="block";
+    try{if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:info.list.map(LBL).join("・")+"（"+({drill:"遅延リピート",gap:"聞き流し",raw:"元の音声"}[S.bgMode||"drill"])+"）",artist:"遅延リピート・トレーナー"});
+      navigator.mediaSession.setActionHandler("play",()=>el.play());navigator.mediaSession.setActionHandler("pause",()=>el.pause())}}catch(e){}
+  }catch(e){$("bgInfo").textContent="作れなかった："+(e&&e.message||e);$("bgMake").textContent="▶ 作って再生";segActive=false}}
+function stopBg(){bgRunning=false;try{el.pause()}catch(e){}segActive=false;$("bgMake").textContent="▶ 作って再生";elUrl=null}
+el.addEventListener("timeupdate",()=>{if(!bgRunning||document.hidden)return;const t=el.currentTime;let cur=null;for(const p of bgTimeline){if(t>=p.t-0.05)cur=p;else break}
+  if(cur&&(cur.x!==S.ex||cur.ci!==idx)){if(cur.x!==S.ex){S.ex=cur.x;chunks=DATA[cur.x];$("src").textContent=LBL(cur.x);exUI();renderList()}idx=cur.ci;mark();showAns(chunks[idx]);phaseUI("連続再生中","var(--acc)","")}});
+el.addEventListener("ended",()=>{if(bgRunning){stopBg();$("bgInfo").textContent+="　→ 最後まで再生した"}});
+async function saveBg(){if(!bgRendered||!dlApi)return;$("bgSave").textContent="変換中…";
+  try{if(!window.Mp4Muxer){await new Promise((res,rej)=>{const s=document.createElement("script");s.src="lib/mp4-muxer.js";s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+    const sr=bgRendered.sampleRate,ch=bgRendered.getChannelData(0);
+    const sup=await AudioEncoder.isConfigSupported({codec:"mp4a.40.2",sampleRate:sr,numberOfChannels:1,bitrate:64000});if(!sup.supported)throw new Error("この端末ではmp4に変換できない");
+    const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),audio:{codec:"aac",sampleRate:sr,numberOfChannels:1},fastStart:"in-memory"});
+    let err=null;const enc=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:e=>{err=e}});
+    enc.configure({codec:"mp4a.40.2",sampleRate:sr,numberOfChannels:1,bitrate:64000});
+    const F=1024;for(let i=0;i<ch.length;i+=F){const n=Math.min(F,ch.length-i);enc.encode(new AudioData({format:"f32-planar",sampleRate:sr,numberOfFrames:n,numberOfChannels:1,timestamp:Math.round(i/sr*1e6),data:ch.slice(i,i+n)}))}
+    await enc.flush();if(err)throw err;muxer.finalize();
+    const name=exList().map(LBL).join("_")+"_"+({drill:"遅延リピート",gap:"聞き流し",raw:"元音声"}[S.bgMode||"drill"])+"_"+(+S.rate||1)+"倍.mp4";
+    await dlApi.save({filename:name,data:new Blob([muxer.target.buffer])});$("bgSave").textContent="保存した";
+  }catch(e){$("bgSave").textContent="保存（mp4）";$("bgInfo").textContent="保存できなかった："+(e&&(e.code||e.message)||e)}}
+$("bgMake").onclick=startBg;$("bgSave").onclick=saveBg;
+document.querySelectorAll("#bgMode button").forEach(b=>b.onclick=()=>{S.bgMode=b.dataset.m;save();bgUI()});
+$("bgN").addEventListener("input",e=>{S.bgN=+e.target.value;save();bgUI()});
+function bgUI(){document.querySelectorAll("#bgMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===(S.bgMode||"drill")));$("bgN").value=S.bgN||1;$("vBgN").textContent=(S.bgN||1)+" 個（今の素材から）"}
+
+
+let fRec={},fStuck=[];try{fRec=JSON.parse(localStorage.getItem("fastRec")||"{}");fStuck=JSON.parse(localStorage.getItem("fastStuck")||"[]")}catch(e){}
+function fSave(){try{localStorage.setItem("fastRec",JSON.stringify(fRec));localStorage.setItem("fastStuck",JSON.stringify(fStuck))}catch(e){}}
+function sylN(w){w=w.toLowerCase();let n=(w.match(/[aeiouy]+/g)||[]).length;if(w.endsWith("e")&&n>1&&!w.endsWith("le"))n--;return Math.max(1,n)}
+function fSpan(ws){return ws&&ws.length?ws[ws.length-1].e-ws[0].s:0}
+let fT0=0,fTiming=false,fAllMode=false,fTok=0;
+function renderFast(){const c=chunks[idx];if(!c)return;if(!(mRec&&mRec.state==="recording")){}if(typeof fMicUI==="function")fMicUI();const ws=rapWords();const X=+S.fastX||1.3;
+  $("fPos").textContent=LBL(S.ex)+" チャンク "+(idx+1)+" / "+chunks.length;
+  $("fastX").value=X;$("vFastX").textContent=X.toFixed(2)+" 倍";document.querySelectorAll("#fastSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.x===X));
+  if(!ws){$("fText").textContent=c.en;return}
+  const span=fSpan(ws),syl=ws.reduce((a,w)=>a+sylN(w.w),0),tgt=span/X;
+  $("fTgt").textContent=(fAllMode?fAllTarget().toFixed(1):tgt.toFixed(2))+" 秒";
+  $("fTgtSub").textContent=fAllMode?"　全文の目標（"+chunks.length+"チャンク）":"　目標（お手本 "+span.toFixed(2)+"秒・"+syl+"音節 → "+(syl/tgt).toFixed(1)+"音節/秒）";
+  const ph=(CUE[S.ex]||{})[idx]||[[0,ws.length-1,""]];const kn=(KANA[S.ex]||{})[idx]||{};
+  $("fText").innerHTML=ph.map(([a,b],p)=>'<span class="ph"><span class="phw">'+ws.slice(a,b+1).map((x,k)=>{const i=a+k;const st=fStuck.some(s=>s.x===S.ex&&s.c===idx&&s.i===i);
+    return '<span id="fw'+i+'" data-i="'+i+'" class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+(st?" stuck":"")+'">'+esc(x.w)+'</span>'}).join("")+'</span>'+(kn[p]?'<span class="phk">⚡ '+esc(kn[p])+'</span>':'')+'</span>').join("")+'<span class="breath">（息）</span>';renderHints(ws);
+  $("fText").querySelectorAll(".rw").forEach(s=>s.onclick=()=>{const i=+s.dataset.i;const k=fStuck.findIndex(z=>z.x===S.ex&&z.c===idx&&z.i===i);
+    if(k>=0)fStuck.splice(k,1);else fStuck.push({x:S.ex,c:idx,i});fSave();renderFast()});
+  const r=(fRec[S.ex]||{})[idx];$("fStat").textContent=r?("ベスト "+r.best.toFixed(2)+"秒・3連続 "+(r.cleared||0).toFixed(1)+"倍"+((r.sx===X&&r.st)?"・連続"+r.st+"回":"")):"記録なし";
+  $("fChips").innerHTML=chunks.map((_,i)=>{const q=(fRec[S.ex]||{})[i];const p=q&&q.cleared||0;const cl=p>=2?"g3":p>=1.6?"g2":p>=1.3?"g1":p>0?"g0":"";return '<button class="fc '+cl+(i===idx?" cur":"")+'" data-i="'+i+'">'+(i+1)+'</button>'}).join("");
+  const X0=+S.fastX||1.3;let open=0;while(open<chunks.length&&(((fRec[S.ex]||{})[open]||{}).cleared||0)>=X0)open++;
+  $("fChips").querySelectorAll("button").forEach(b=>{const i=+b.dataset.i;if(i>open){b.classList.add("lock");b.textContent="🔒"}b.onclick=()=>{if(i>open){$("fResult").innerHTML='<span class="ngc">前のチャンクを3回連続クリアすると開く</span>';return}fStopAll();idx=i;mark()}});
+  const r0=(fRec[S.ex]||{})[idx];const okNow=r0&&(r0.cleared||0)>=X0;$("fNext").classList.toggle("lockbtn",!okNow);$("fNext").textContent=okNow?"⏭":"🔒⏭";
+  $("fStuckList").textContent=fStuck.length?("印："+fStuck.slice(0,12).map(s=>{const w=(BEATS[s.x]||[])[s.c];return LBL(s.x)+"-"+(s.c+1)+" "+(w&&w[s.i]?w[s.i][0]:"")}).join("、")+(fStuck.length>12?" ほか"+(fStuck.length-12)+"個":"")):"印はまだない"}
+
+const WEAK={to:"タ /tə/",of:"アヴ /əv/",and:"アン /ən/",for:"ファ /fə/",the:"ザ /ðə/",a:"ア /ə/",an:"アン /ən/",can:"クン /kən/",have:"アヴ /əv/",has:"アズ /əz/",had:"アド /əd/",was:"ワズ /wəz/",were:"ワ /wə/",are:"ア /ə/",that:"ザッ /ðət/",them:"アム /ðəm/",at:"アッ /ət/",from:"フラム /frəm/",as:"アズ /əz/",your:"ヤ /jə/",you:"ヤ /jə/",him:"イム /ɪm/",her:"ア /ə/",his:"イズ /ɪz/",some:"サム /səm/",but:"バッ /bət/",or:"ア /ə/",would:"ウッ /wəd/",could:"クッ /kəd/",should:"シュッ /ʃəd/",will:"ウォ /əl/",be:"ビ /bi/",been:"ビン /bɪn/",is:"ズ /z/"};
+const WHY={
+ beat:"英語は強い音節がほぼ等間隔に来る（強勢拍リズム）。速くしても強拍の数は変えず、弱い音節を拍の間に詰めて短くする",
+ nuc:"文で一番伝えたい語（情報の焦点）に一番強く高い強勢が来る（核強勢）。ここだけは速くても潰さない",
+ weak:"機能語は弱く読むと母音があいまい母音 /ə/ になり、長さが半分以下になる（弱形）。速さの大部分はここで稼ぐ",
+ link:"子音で終わる語の次が母音で始まると、子音が次の語の頭に移ってつながる（再音節化）。語ごとに区切らない",
+ flap:"アメリカ英語では母音に挟まれた t/d が、舌で一瞬はじくラ行に近い音 [ɾ] になる（弾音化）",
+ elis:"子音が3つ並ぶと、真ん中の t/d が落ちる（脱落）。口の動きを省くので速くなる",
+ yod:"t/d の直後に y の音が来ると、合わさって「チュ」「ジュ」になる（融合同化）",
+ hdrop:"弱く読む him/her/his/have の h は、文の途中では落ちる（h 脱落）",
+ gem:"語の境目に同じ子音が並ぶと、1回の閉鎖で2つ分言う（重子音化）。2回言わない",
+ long:"長い語でも強い音節は1つだけ。他の音節は /ə/ に弱まる（語強勢と母音弱化）"};
+function fHints(ws){const H=[];if(!ws||!ws.length)return H;const L=ws.map(w=>w.w.toLowerCase());
+  const strong=ws.filter(w=>w.lv?w.lv===3:w.cw).map(w=>w.w);H.push({k:"beat",h:"強拍は "+strong.length+" 個："+strong.join("・")+"。この拍だけ一定の間隔で打ち、間の語は詰める"});
+  const nu=ws.find(w=>w.nuc);if(nu)H.push({k:"nuc",h:"一番強く・高く："+nu.w});
+  const V=/^(?!one|once|uni|use|usu|eu|ewe)[aeiou]/,ends=(w,re)=>re.test(w);const used=new Set();
+  for(let i=0;i<L.length-1;i++){const w=L[i].replace(/[^a-z']/g,""),n=L[i+1].replace(/[^a-z']/g,"");if(!w||!n)continue;
+    if(/[td]$/.test(w)&&/^(you|your|you're|yourself|yet)$/.test(n)){H.push({k:"yod",h:ws[i].w+" "+ws[i+1].w+" → "+(w.endsWith("t")?"チュ":"ジュ")+"とつなぐ"});used.add(i);continue}
+    if(/[aeiou]r?t$/.test(w)&&V.test(n)&&!used.has(i)){H.push({k:"flap",h:ws[i].w+"_"+ws[i+1].w+" → t をラ行寄りに（例：but I→バライ）"});used.add(i);continue}
+    if(/(st|nd|ct|ft|pt|ld|sked|ked|ped)$/.test(w)&&/^[bcdfgjklmnpqrstvwz]/.test(n)&&!/^(h)/.test(n)){H.push({k:"elis",h:ws[i].w+" "+ws[i+1].w+" → 末尾の t/d を落とす"});used.add(i);continue}
+    if(/^(him|his|her|have|has|had)$/.test(n)&&i>0){H.push({k:"hdrop",h:ws[i].w+" "+ws[i+1].w+" → "+n+" の h を落としてつなぐ"});used.add(i);continue}
+    const lc=w.replace(/e$/,"").slice(-1);if(lc&&lc===n[0]&&!/[aeiour]/.test(lc)){H.push({k:"gem",h:ws[i].w+" "+ws[i+1].w+" → "+lc+" は1回"});used.add(i);continue}
+    const endV=/[aiouy]$/.test(w)||/[aeiou]e$/.test(w)||(/e$/.test(w)&&w.length<=3);
+    if(!endV&&V.test(n)&&!used.has(i)){H.push({k:"link",h:ws[i].w+"_"+ws[i+1].w+" → つなげて1語のように"});used.add(i)}}
+  const wk=[...new Set(L.filter(w=>WEAK[w]))].slice(0,5);if(wk.length)H.push({k:"weak",h:wk.map(w=>w+"＝"+WEAK[w].split(" ")[0]).join("、")});
+  const lw=ws.filter(w=>(w.lv?w.lv>=2:w.cw)&&sylN(w.w)>=3).map(w=>w.w);if(lw.length)H.push({k:"long",h:lw.slice(0,3).join("・")+"：強い音節を1つ決めて、残りは流す"});
+  const order=["beat","nuc","weak","yod","flap","elis","hdrop","gem","link","long"];const out=[];const cnt={};
+  for(const k of order)for(const h of H)if(h.k===k){cnt[k]=(cnt[k]||0)+1;if(cnt[k]<=(k==="link"?2:3))out.push(h)}
+  return out.slice(0,8)}
+const KNAME={beat:"強勢拍リズム",nuc:"核強勢",weak:"弱形",link:"連結",flap:"弾音化",elis:"脱落",yod:"融合同化",hdrop:"h脱落",gem:"重子音化",long:"語強勢"};
+function renderHints(ws){const hs=fHints(ws);const seen=new Set();
+  $("fHints").innerHTML='<div class="small"><b>速くネイティブっぽく言うヒント</b>（▸をタップで理由）</div>'+hs.map(h=>{const first=!seen.has(h.k);seen.add(h.k);
+    return '<details class="fh"><summary><span class="kind">'+KNAME[h.k]+'</span> '+esc(h.h)+'</summary><div class="why">なぜ：'+WHY[h.k]+'</div></details>'}).join("")}
+
+
+let meBuf=null,meEl=new Audio(),meUrl=null,modelSeg=null,vMetrics=null;meEl.setAttribute("playsinline","");
+function toMono16k(buf){const sr=buf.sampleRate,ch=buf.numberOfChannels;const n=buf.length;const step=sr/16000;const m=Math.floor(n/step);const out=new Float32Array(m);
+  const chs=[];for(let c=0;c<ch;c++)chs.push(buf.getChannelData(c));
+  for(let i=0;i<m;i++){const a=Math.floor(i*step),b=Math.max(a+1,Math.floor((i+1)*step));let s=0;for(let j=a;j<b;j++){for(let c=0;c<ch;c++)s+=chs[c][j]||0}out[i]=s/((b-a)*ch)}return out}
+function envOf(x){const H=160,n=Math.floor(x.length/H),e=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<H;j++){const v=x[i*H+j];s+=v*v}e[i]=Math.sqrt(s/H)}return e}
+function trimSpeech(x){const e=envOf(x);let mx=0;for(const v of e)mx=Math.max(mx,v);const th=mx*0.08;let a=0,b=e.length-1;while(a<b&&e[a]<th)a++;while(b>a&&e[b]<th)b--;
+  const s=Math.max(0,(a-8)*160),t=Math.min(x.length,(b+10)*160);return x.slice(s,t)}
+function pitchOf(x){const F=640,H=160,out=[];const e=envOf(x);let mx=0;for(const v of e)mx=Math.max(mx,v);
+  for(let i=0;i+F<x.length;i+=H){const k=Math.floor(i/H);if(e[k]<mx*0.12){out.push(NaN);continue}
+    let best=0,bl=0;let e0=0;for(let j=0;j<F;j++)e0+=x[i+j]*x[i+j];
+    for(let L=40;L<=230;L++){let s=0,e1=0;for(let j=0;j<F-L;j++){s+=x[i+j]*x[i+j+L];e1+=x[i+j+L]*x[i+j+L]}const r=s/Math.sqrt(e0*e1+1e-9);if(r>best){best=r;bl=L}}
+    out.push(best>0.55?16000/bl:NaN)}
+  const v=out.filter(f=>!isNaN(f)).sort((a,b)=>a-b);const med=v.length?v[Math.floor(v.length/2)]:150;return out.map(f=>isNaN(f)?NaN:12*Math.log2(f/med))}
+function peaksOf(e,k){const sm=e.map((v,i)=>(e[i-2]||v)*.15+(e[i-1]||v)*.2+v*.3+(e[i+1]||v)*.2+(e[i+2]||v)*.15);const p=[];
+  for(let i=3;i<sm.length-3;i++)if(sm[i]>=sm[i-1]&&sm[i]>=sm[i+1]&&sm[i]>=sm[i-3]&&sm[i]>=sm[i+3])p.push([i,sm[i]]);
+  p.sort((a,b)=>b[1]-a[1]);const sel=[];for(const q of p){if(sel.every(s=>Math.abs(s-q[0])>12))sel.push(q[0]);if(sel.length>=k)break}return sel.sort((a,b)=>a-b)}
+function dbSpread(e){const d=[...e].map(v=>20*Math.log10(v+1e-6)).filter(v=>v>-60);d.sort((a,b)=>a-b);if(!d.length)return 0;return d[Math.floor(d.length*0.9)]-d[Math.floor(d.length*0.3)]}
+function prange(p){const v=p.filter(x=>!isNaN(x)).sort((a,b)=>a-b);if(v.length<5)return 0;return v[Math.floor(v.length*0.92)]-v[Math.floor(v.length*0.08)]}
+async function getModelSeg(){const c=chunks[idx];const ws=rapWords();const buf=await decodeEx(S.ex);const x=toMono16k(buf);
+  const a=ws?ws[0].s-0.05:c.s,b=ws?ws[ws.length-1].e+0.08:c.e;return {x:x.slice(Math.floor(a*16000),Math.floor(b*16000)),t0:a,ws}}
+function svgRow(e,p,W,y0,h,col,marks,lbl){const n=e.length;let mx=0;for(const v of e)mx=Math.max(mx,v);let d="M0 "+(y0+h);
+  for(let i=0;i<n;i++){d+=" L"+(i/n*W).toFixed(1)+" "+(y0+h-(e[i]/mx)*h*0.9).toFixed(1)}d+=" L"+W+" "+(y0+h)+" Z";
+  let s='<path d="'+d+'" fill="'+col+'" opacity="0.35"/>';let pd="",last=false;const pn=p.length;
+  for(let i=0;i<pn;i++){const v=p[i];if(isNaN(v)){last=false;continue}const x=(i/pn*W).toFixed(1),y=(y0+h*0.5-v*h/24).toFixed(1);pd+=(last?"L":"M")+x+" "+y+" ";last=true}
+  s+='<path d="'+pd+'" fill="none" stroke="'+col+'" stroke-width="2"/>';
+  (marks||[]).forEach(m=>{s+='<line x1="'+(m.x*W).toFixed(1)+'" x2="'+(m.x*W).toFixed(1)+'" y1="'+y0+'" y2="'+(y0+h)+'" stroke="'+col+'" stroke-dasharray="2 2" opacity="0.8"/>'+(m.t?'<text x="'+(m.x*W+2).toFixed(1)+'" y="'+(y0+9)+'" font-size="8" fill="currentColor">'+esc(m.t)+'</text>':"")});
+  s+='<text x="2" y="'+(y0+h-2)+'" font-size="9" fill="currentColor" opacity=".7">'+lbl+'</text>';return s}
+async function analyzeMe(x,P){P=P||"v";x=trimSpeech(x);if(x.length<1600){$(P+"State").textContent="声が短すぎる";return}
+  if(!modelSeg)modelSeg=await getModelSeg();const M=modelSeg;const ws=M.ws||[];
+  const mE=envOf(M.x),yE=envOf(x),mP=pitchOf(M.x),yP=pitchOf(x);const mDur=M.x.length/16000,yDur=x.length/16000;
+  const strong=ws.filter(w=>w.lv?w.lv===3:w.cw);const mMarks=strong.map(w=>{const a=Math.max(0,Math.floor((w.s-M.t0)*100)),b=Math.min(mE.length-1,Math.ceil((w.e-M.t0)*100));let bi=a;for(let i=a;i<=b;i++)if(mE[i]>mE[bi])bi=i;return {x:bi/mE.length,t:w.w}});
+  const sm=yE.map((v,i)=>((yE[i-3]||v)+(yE[i-2]||v)+(yE[i-1]||v)+v+(yE[i+1]||v)+(yE[i+2]||v)+(yE[i+3]||v))/7);
+  const yPk=mMarks.map(m=>{const n=sm.length;const a=Math.max(0,Math.floor((m.x-0.12)*n)),b=Math.min(n-1,Math.ceil((m.x+0.12)*n));let bi=a;for(let i=a;i<=b;i++)if(sm[i]>sm[bi])bi=i;return bi/n});
+  const yMarks=yPk.map(v=>({x:v}));let terr=0;const nm=Math.min(yPk.length,mMarks.length);for(let i=0;i<nm;i++)terr+=Math.abs(yPk[i]-mMarks[i].x);terr=nm?terr/nm:0;
+  const W=340;let svg='<svg viewBox="0 0 '+W+' 150" width="100%" style="display:block">';svg+=svgRow(mE,mP,W,4,66,"var(--acc)",mMarks,"お手本 "+mDur.toFixed(2)+"秒");svg+=svgRow(yE,yP,W,78,66,"var(--speak)",yMarks,"自分 "+yDur.toFixed(2)+"秒");svg+="</svg>";
+  $(P+"Wave").innerHTML='<div class="small">塗り＝声の大きさ　線＝声の高さ　点線＝強拍（上：お手本の強い語／下：自分の山）。横は両方とも同じ幅にそろえてある</div>'+svg;
+  const sp=mDur/yDur,mR=prange(mP),yR=prange(yP),mC=dbSpread(mE),yC=dbSpread(yE);
+  vMetrics={speed:sp,pitchModel:mR,pitchMe:yR,contrastModel:mC,contrastMe:yC,beatErr:terr,strong:strong.map(w=>w.w),nuc:(ws.find(w=>w.nuc)||{}).w,en:chunks[idx].en};
+  const bar=(lab,v,unit,ok)=>'<div class="vm"><span>'+lab+'</span><b class="'+(ok?"okc":"ngc")+'">'+v+unit+'</b></div>';
+  $(P+"Score").innerHTML=bar("速さ（お手本比）",sp.toFixed(2),"倍",sp>=(+S.fastX||1)*0.95)+bar("高さの動き（お手本 "+mR.toFixed(1)+"）",yR.toFixed(1),"半音",yR>=mR*0.7)+bar("強弱の差（お手本 "+mC.toFixed(1)+"）",yC.toFixed(1),"dB",yC>=mC*0.75)+bar("強拍の位置のずれ",(terr*100).toFixed(0),"%",terr<0.08);
+  const one=oneTip(vMetrics);$(P+"One").innerHTML='<div class="small"><b>一点だけ</b></div><div style="font-size:15px;margin-top:4px">'+one+'</div>';
+  $(P+"State").textContent="比較済み"}
+function oneTip(m){const X=+S.fastX||1;const gaps=[];
+  if(m.pitchMe<m.pitchModel*0.7)gaps.push([1-m.pitchMe/m.pitchModel,"高さの動きがお手本の"+Math.round(m.pitchMe/m.pitchModel*100)+"%。<b>"+esc(m.nuc||m.strong[0]||"")+"</b> の強い母音で、声をぐっと上げてから下ろす（階段を1段上がって降りる感じ）"]);
+  if(m.contrastMe<m.contrastModel*0.75)gaps.push([1-m.contrastMe/m.contrastModel,"強弱の差が小さい。強い語（"+esc(m.strong.slice(0,3).join("・"))+"）の母音を少し長く大きく、間の語は口をほぼ閉じて小さく速く"]);
+  if(m.beatErr>=0.08)gaps.push([m.beatErr*3,"強拍の位置がずれている。ペースメーカーのクリックに強い語の母音を合わせて、間の語はクリックの間に詰める"]);
+  if(m.speed<X*0.95)gaps.push([(X-m.speed)/X,"速さがお手本の"+m.speed.toFixed(2)+"倍（目標 "+X.toFixed(2)+"倍）。強い語の長さは変えず、弱い語（to・of・the・and）を短くして詰める"]);
+  if(!gaps.length)return "強弱・高さ・速さ、すべてお手本に近い。目標の速さを0.1倍上げてみよう";
+  gaps.sort((a,b)=>b[0]-a[0]);return gaps[0][1]}
+function renderVoice(){const c=chunks[idx];if(!c)return;$("vPos").textContent=LBL(S.ex)+" チャンク "+(idx+1)+" / "+chunks.length;
+  const ws=rapWords();const strong=ws?ws.filter(w=>w.lv?w.lv===3:w.cw).map(w=>w.w):[];const nu=ws&&ws.find(w=>w.nuc);
+  $("vMsg").innerHTML='<b>'+esc(c.en)+'</b><br><span class="small">伝えたいこと：'+esc(c.jp||"")+'<br>強拍：'+esc(strong.join("・"))+(nu?'　核（一番強く高く）：'+esc(nu.w):"")+'</span>';
+  modelSeg=null;meBuf=null;vMetrics=null;$("vWave").innerHTML="";$("vScore").innerHTML="";$("vOne").innerHTML="";$("vAskOut").style.display="none";$("vState").textContent=""}
+async function loadMe(f){if(!f)return;$("vState").textContent="読み込み中…";try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)()}
+  const ab=await f.arrayBuffer();const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));let x=toMono16k(buf);x=trimSpeech(x);
+  const ab2=ctx.createBuffer(1,x.length,16000);ab2.getChannelData(0).set(x);if(meUrl)URL.revokeObjectURL(meUrl);meUrl=URL.createObjectURL(encodeWav(ab2));meEl.src=meUrl;
+  try{await meEl.play()}catch(e){}
+  await analyzeMe(x)}catch(e){$("vState").textContent="音声を読めなかった（ボイスメモのm4aなら読める）"}}
+$("vRec").onclick=()=>{unlock();stop();rapStop();$("vFile").value="";$("vFile").click()};
+$("vAgain").onclick=()=>{$("vFile").value="";$("vFile").click()};
+$("vPick").onclick=()=>{$("vFile2").value="";$("vFile2").click()};
+$("vFile").onchange=e=>loadMe(e.target.files[0]);$("vFile2").onchange=e=>loadMe(e.target.files[0]);
+$("vModel").onclick=async()=>{unlock();stop();rapStop();const c=chunks[idx];await loadSrc(S.ex);await playRange(c.s,c.e,1)};
+$("vMe").onclick=()=>{if(meUrl){meEl.currentTime=0;meEl.play()}};
+$("vBoth").onclick=async()=>{unlock();stop();rapStop();const c=chunks[idx];await loadSrc(S.ex);await playRange(c.s,c.e,1);await sleep(400);if(meUrl){meEl.currentTime=0;meEl.play()}};
+$("vAsk").onclick=async()=>{if(!sampleFn){$("vAskOut").style.display="block";$("vAskOut").textContent="このページからClaudeを呼べない状態";return}if(!vMetrics){$("vAskOut").style.display="block";$("vAskOut").textContent="先に録って比べてから";return}
+  const m=vMetrics;$("vAskOut").style.display="block";$("vAskOut").textContent="考え中…";
+  const q="英語の音読コーチとして、日本語で一点だけフィードバックして。あなたは音声を聴いていない。下の測定値だけが手がかりなので、そのことを1行目で短く断り、発音（個々の音）の評価はしない。強弱・高さ・速さ・拍の位置についてだけ、真似できる体の動作（母音を少し長く、声を上げてから下ろす等）で1つだけ指示する。3文以内。学習者を「お前」と呼ばない。\n文："+m.en+"\n強拍（お手本の実測）："+m.strong.join("・")+"\n核："+(m.nuc||"")+"\n速さ（お手本比）："+m.speed.toFixed(2)+"倍（目標 "+(+S.fastX||1).toFixed(2)+"倍）\n声の高さの動きの幅：自分 "+m.pitchMe.toFixed(1)+"半音／お手本 "+m.pitchModel.toFixed(1)+"半音\n強弱の差：自分 "+m.contrastMe.toFixed(1)+"dB／お手本 "+m.contrastModel.toFixed(1)+"dB\n強拍の位置のずれ："+(m.beatErr*100).toFixed(0)+"%";
+  try{const r=await sampleFn(q,{cache:false,onText:({text})=>{$("vAskOut").textContent=text}});$("vAskOut").textContent=r.text}catch(e){$("vAskOut").textContent="答えを受け取れなかった"}};
+
+
+let micStream=null,mRec=null,mChunks=[],micRAF=0,micSrc=null,micAn=null,fMicT0=0,levels=[];
+function fMicOn(){return S.fMic!==false&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!!window.MediaRecorder}
+function fMicUI(){document.querySelectorAll("#fMicSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.m==="1")===fMicOn()));
+  if(!fTiming&&!(mRec&&mRec.state==="recording"))$("fTimer").textContent=fMicOn()?"🎙 タップで録音スタート":"● タップで計測スタート";$("fLive").style.display=fMicOn()?"block":"none"}
+document.querySelectorAll("#fMicSeg button").forEach(b=>b.onclick=()=>{S.fMic=b.dataset.m==="1";save();fMicUI()});
+function drawLive(){const cv=$("fLive"),g=cv.getContext("2d"),W=cv.width,H=cv.height;const buf=new Float32Array(micAn.fftSize);
+  const ws=rapWords();const X=+S.fastX||1.3;const tgt=fAllMode?fAllTarget():fSpan(ws)/X;
+  (function f(){micAn.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;levels.push(Math.sqrt(s/buf.length));
+    const el2=(performance.now()-fMicT0)/1000;const css=getComputedStyle(document.documentElement);
+    g.clearRect(0,0,W,H);const span=Math.max(tgt*1.4,el2+0.5);const px=W/span;
+    g.fillStyle=css.getPropertyValue("--line");g.fillRect(0,H-6,W,6);g.fillStyle=css.getPropertyValue("--speak");g.fillRect(tgt*px-2,0,4,H);
+    g.font="20px sans-serif";g.fillText("目標 "+tgt.toFixed(2)+"秒",tgt*px+6,22);
+    const per=el2/levels.length;g.fillStyle=css.getPropertyValue("--acc");
+    for(let i=0;i<levels.length;i++){const h=Math.min(H-8,levels[i]*H*6);g.fillRect(i*per*px,(H-6-h)/2+0,Math.max(1,per*px),h)}
+    g.fillStyle=css.getPropertyValue("--ink");g.fillText(el2.toFixed(2)+"秒",8,H-12);
+    micRAF=requestAnimationFrame(f)})()}
+async function fMicToggle(){if(mRec&&mRec.state==="recording"){mRec.stop();return}
+  fStopAll();unlock();
+  try{if(!micStream)micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){$("fResult").textContent="マイクが使えない。ブラウザの設定でマイクを許可して（タップで計測に切り替えた）";S.fMic=false;fMicUI();return}
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")await ctx.resume();
+  micSrc=ctx.createMediaStreamSource(micStream);micAn=ctx.createAnalyser();micAn.fftSize=1024;micSrc.connect(micAn);levels=[];
+  mChunks=[];mRec=new MediaRecorder(micStream);mRec.ondataavailable=e=>{if(e.data&&e.data.size)mChunks.push(e.data)};
+  mRec.onstop=async()=>{cancelAnimationFrame(micRAF);try{micSrc.disconnect()}catch(e){}$("fTimer").classList.remove("live");$("fTimer").textContent="🎙 もう一回（録音）";
+    try{const blob=new Blob(mChunks,{type:mRec.mimeType||"audio/mp4"});const ab=await blob.arrayBuffer();const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));
+      const x=trimSpeech(toMono16k(buf));if(x.length<3200){$("fResult").textContent="声が拾えなかった。もう一回";return}
+      const sec=Math.max(0.1,x.length/16000-0.18);
+      const b2=ctx.createBuffer(1,x.length,16000);b2.getChannelData(0).set(x);if(meUrl)URL.revokeObjectURL(meUrl);meUrl=URL.createObjectURL(encodeWav(b2));meEl.src=meUrl;
+      meEl.play().catch(()=>{});$("fMeRow").style.display="flex";
+      fJudge(sec);$("fResult").innerHTML+='<br><span class="small">（録音から声の部分だけを測った時間）</span>';$("fOne").style.display="block";await analyzeMe(x,"f");
+    }catch(e){$("fResult").textContent="録音を読めなかった："+(e&&e.message||e)}};
+  mRec.start();fMicT0=performance.now();$("fTimer").classList.add("live");$("fTimer").textContent="■ 言い終えたらタップ（録音中）";$("fResult").innerHTML="&nbsp;";drawLive()}
+$("fMe").onclick=()=>{if(meUrl){meEl.currentTime=0;meEl.play()}};
+$("fBoth").onclick=async()=>{unlock();stop();rapStop();const c=chunks[idx];await loadSrc(S.ex);await playRange(c.s,c.e,Math.min(3,+S.fastX||1.3));await sleep(300);if(meUrl){meEl.currentTime=0;meEl.play()}};
+
+function fAllTarget(){let s=0;(BEATS[S.ex]||[]).forEach(ws=>{if(ws&&ws.length)s+=ws[ws.length-1][2]-ws[0][1]});return s/(+S.fastX||1.3)}
+function fLight(i){document.querySelectorAll("#fText .rw").forEach(e=>e.classList.toggle("on",+e.dataset.i===i))}
+function fStopAll(){fTok++;fTiming=false;try{clickEl.pause();el.pause();clearInterval(segTimer)}catch(e){}fLight(-1);$("fTimer").textContent=fAllMode?"● タップで全文の計測スタート":"● タップで計測スタート";$("fTimer").classList.remove("live")}
+$("fTimer").onclick=()=>{if(fMicOn()){fMicToggle();return}if(!fTiming){fStopAll();fTiming=true;fT0=performance.now();$("fTimer").textContent="■ 言い終えたらタップ";$("fTimer").classList.add("live");$("fResult").innerHTML="&nbsp;";return}
+  const sec=(performance.now()-fT0)/1000;fTiming=false;$("fTimer").classList.remove("live");fJudge(sec)};
+function fJudge(sec){
+  const ws=rapWords();const X=+S.fastX||1.3;const tgt=fAllMode?fAllTarget():fSpan(ws)/X;const ok=sec<=tgt*1.05;
+  if(sec<tgt*0.5){$("fResult").innerHTML='<span class="ngc">'+sec.toFixed(2)+'秒は目標の半分以下。タップのミスとして記録しない</span>';$("fTimer").textContent="● もう一度計測";return}
+  const ratio=(fAllMode?fAllTarget()*X:fSpan(ws))/sec;
+  $("fResult").innerHTML=(ok?'<b class="okc">クリア</b>':'<b class="ngc">あと '+(sec-tgt).toFixed(2)+'秒</b>')+'　'+sec.toFixed(2)+'秒（ナレーターの '+ratio.toFixed(2)+'倍）';
+  if(!fAllMode){const R=(fRec[S.ex]=fRec[S.ex]||{});const r=(R[idx]=R[idx]||{best:999,pass:0,tries:0});r.tries++;r.best=Math.min(r.best,sec);if(ok)r.pass=Math.max(r.pass,X);
+    if(ok){r.st=(r.sx===X?(r.st||0)+1:1);r.sx=X}else{r.st=0;r.sx=X}
+    const dots='<span class="dots">'+[0,1,2].map(i=>i<(r.st||0)?"●":"○").join("")+'</span>';
+    if((r.st||0)>=3){r.cleared=Math.max(r.cleared||0,X);r.st=0;fSave();
+      const last=idx>=chunks.length-1;$("fResult").innerHTML+='<br><b class="okc">●●● 3連続クリア！'+(last?"この素材は全部クリア":"次のチャンクへ")+'</b>';
+      if(!last){setTimeout(()=>{fStopAll();idx=idx+1;mark()},1200)}}
+    else{$("fResult").innerHTML+='<br>'+dots+'<span class="small">　3回連続クリアで次へ（今 '+(r.st||0)+'回）</span>'}
+    fSave()}
+  $("fTimer").textContent=fAllMode?"● もう一度（全文）":"● もう一度計測";renderFast()};
+$("fModel").onclick=async()=>{unlock();stop();rapStop();fStopAll();const tok=fTok;const c=chunks[idx];const ws=rapWords();await loadSrc(S.ex);if(tok!==fTok)return;
+  let go=true;(function f(){if(!go)return;if(ws){let k=-1;ws.forEach((w,i)=>{if(el.currentTime>=w.s-0.02)k=i});fLight(k)}requestAnimationFrame(f)})();
+  await playRange(fAllMode?chunks[0].s:c.s,fAllMode?chunks[chunks.length-1].e:c.e,Math.min(3,+S.fastX||1.3));go=false;fLight(-1)};
+$("fPace").onclick=()=>{rapUnlock();stop();rapStop();fStopAll();const tok=fTok;const ws=rapWords();if(!ws)return;const X=+S.fastX||1.3;const t0=ws[0].s;
+  const beats=ws.filter(w=>w.cw);const iv=0.5;const ci=iv*2;
+  const evts=[{t:0.05,pre:true},{t:0.05+iv,pre:true}].concat(beats.map(w=>({t:0.05+ci+(w.s-t0)/X,acc:!!w.nuc})));
+  const dur=0.05+ci+(ws[ws.length-1].e-t0)/X+0.3;clickEl.src=wavFromClicks(evts,dur);
+  let go=true;(function f(){if(!go||tok!==fTok){fLight(-1);return}const tr=clickEl.currentTime-0.05-ci;let k=-1;if(tr>=0)ws.forEach((w,i)=>{if(t0+tr*X>=w.s-0.02)k=i});fLight(k);requestAnimationFrame(f)})();
+  clickEl.onended=()=>{go=false;fLight(-1)};const p=clickEl.play();if(p)p.catch(()=>{go=false})};
+$("fAll").onclick=()=>{fAllMode=!fAllMode;$("fAll").innerHTML=fAllMode?"チャンク単位に<br>戻す":"全文を<br>通しで計測";fStopAll();renderFast()};
+$("fStop").onclick=fStopAll;
+$("fPrev").onclick=()=>{fStopAll();idx=Math.max(0,idx-1);mark()};
+$("fNext").onclick=()=>{const r=(fRec[S.ex]||{})[idx];if(!(r&&(r.cleared||0)>=(+S.fastX||1.3))){$("fResult").innerHTML='<span class="ngc">このチャンクを '+(+S.fastX||1.3).toFixed(2)+'倍で3回連続クリアすると次に進める</span>';return}fStopAll();idx=Math.min(chunks.length-1,idx+1);mark()};
+$("fastX").addEventListener("input",e=>{S.fastX=+e.target.value;save();renderFast()});
+document.querySelectorAll("#fastSeg button").forEach(b=>b.onclick=()=>{S.fastX=+b.dataset.x;save();renderFast()});
+$("fStuckClear").onclick=()=>{fStuck=[];fSave();renderFast()};
+$("fStuckRun").onclick=async()=>{unlock();stop();rapStop();fStopAll();const tok=fTok;
+  for(const s of fStuck.slice()){if(tok!==fTok)return;const ph=((CUE[s.x]||{})[s.c]||[]).find(([a,b])=>s.i>=a&&s.i<=b);const ws=(BEATS[s.x]||[])[s.c];if(!ws)continue;
+    const a=ph?ph[0]:s.i,b=ph?ph[1]:s.i;$("fStuckList").textContent="ドリル中："+LBL(s.x)+"-"+(s.c+1)+"　"+ws.slice(a,b+1).map(w=>w[0]).join(" ");await loadSrc(s.x);
+    for(const rt of [0.6,1,Math.min(3,+S.fastX||1.3)]){if(tok!==fTok)return;await playRange(ws[a][1]-0.04,ws[b][2]+0.05,rt);await sleep(1400)}}
+  if(tok===fTok){await loadSrc(S.ex);renderFast()}};
+
+function clearAns(){$("answer").innerHTML='<span class="small">…</span>'}
+
+async function start(){
+  await ensureCtx();running=true;const my=++runId;$("play").textContent="⏸ 停止";
+  while(running&&my===runId&&idx<chunks.length){
+    const c=chunks[idx];mark();
+    for(let k=0;k<S.rep&&my===runId;k++){
+      clearAns();
+      phaseUI("聞く",getComputedStyle(document.documentElement).getPropertyValue("--listen"),S.rep>1?`${k+1}回目`:"");
+      const dur=(c.e-c.s)/S.rate;const p=playSeg(c);await Promise.all([p,countdown(dur,my)]);if(my!==runId)return;
+      phaseUI("意味を考える",getComputedStyle(document.documentElement).getPropertyValue("--think"),"日本語で圧縮");
+      await countdown(S.wait,my);if(my!==runId)return;
+      beep();
+      phaseUI("英語で言う",getComputedStyle(document.documentElement).getPropertyValue("--speak"),"意味から組み立て直す");
+      await countdown(dur+S.speak,my);if(my!==runId)return;
+      showAns(c);
+      if(S.ans==="off"){await countdown(0.3,my)}else if(S.manual){phaseUI("答え","var(--ink)","答えの枠をタップで次へ");$("left").textContent="";$("prog").style.width="100%";await waitTap(my)}else{phaseUI("答え","var(--ink)","");await countdown(S.show,my)}
+      if(my!==runId)return;
+    }
+    idx++;
+  }
+  if(my===runId){running=false;$("play").textContent="▶ 開始";phaseUI("おわり","var(--ink)","");idx=0;mark();$("prog").style.width="0"}
+}
+let tapRes=null;
+function waitTap(my){return new Promise(r=>{tapRes=r;const iv=setInterval(()=>{if(my!==runId){clearInterval(iv);r()}},200)})}
+$("answer").onclick=()=>{if(tapRes){const r=tapRes;tapRes=null;r()}};
+const IDX={};Object.keys(DATA).forEach(x=>DATA[x].forEach((c,i)=>(c.g||[]).forEach(([tag])=>{(IDX[tag]=IDX[tag]||[]).push([x,i])})));
+function bindJumps(root){root.querySelectorAll("a[data-x]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();jumpTo(el.dataset.x,+el.dataset.i)})}
+function jumpTo(x,i){selectEx(x);idx=i;mark();const sv=S.ans;if(S.ans==="off")S.ans="both";showAns(chunks[i]);S.ans=sv;phaseUI("ここから","var(--ink)","▶でこのチャンクから開始");window.scrollTo({top:0,behavior:"smooth"})}
+function renderIndex(){const tags=Object.keys(IDX).filter(g=>S.allIdx||IDX[g].length>=2).sort((a,b)=>IDX[b].length-IDX[a].length||a.localeCompare(b,"ja"));
+  $("gidx").innerHTML=tags.map(tag=>'<div class="gx"><b>'+tag+'</b> '+IDX[tag].map(o=>'<a data-x="'+o[0]+'" data-i="'+o[1]+'">'+(LABEL[o[0]]||o[0])+'-'+(o[1]+1)+'</a>').join(' ')+'</div>').join('');bindJumps($("gidx"))}
+function stop(){running=false;runId++;try{clearInterval(segTimer);el.pause()}catch(e){}$("play").textContent="▶ 開始";phaseUI("一時停止","var(--sub)","▶で再開");}
+$("play").onclick=()=>{if(bgRunning)stopBg();if(running){stop()}else{unlock();start()}};
+$("prev").onclick=()=>{unlock();const was=running;stop();idx=Math.max(0,idx-1);mark();if(was)start()};
+$("next").onclick=()=>{unlock();const was=running;stop();idx=Math.min(chunks.length-1,idx+1);mark();if(was)start()};
+
+function detect(b,gapSec){
+  const d=b.getChannelData(0),sr=b.sampleRate,win=Math.floor(sr*0.01),n=Math.floor(d.length/win),rms=new Float32Array(n);let peak=0;
+  for(let i=0;i<n;i++){let s=0;for(let j=i*win;j<(i+1)*win;j++)s+=d[j]*d[j];rms[i]=Math.sqrt(s/win);if(rms[i]>peak)peak=rms[i]}
+  const th=peak*Math.pow(10,-35/20),minGap=Math.round(gapSec/0.01);const out=[];let inS=false,st=0,sil=0;
+  for(let i=0;i<n;i++){const loud=rms[i]>th;
+    if(loud){if(!inS){inS=true;st=i}sil=0}
+    else if(inS){sil++;if(sil>=minGap){out.push({s:st/100,e:(i-sil+1)/100});inS=false;sil=0}}}
+  if(inS)out.push({s:st/100,e:n/100});
+  const merged=[];for(const c of out){if(c.e-c.s<0.25)continue;
+    const last=merged[merged.length-1];if(last&&(c.e-last.s)<1.2){last.e=c.e}else merged.push({...c})}
+  return merged.map(c=>({s:Math.max(0,c.s-0.08),e:Math.min(b.duration,c.e+0.12)}));
+}
+function info(){$("fileInfo").textContent=chunks.length+" 個のチャンクに区切った。粗すぎ／細かすぎならスライダーを動かす。"}
+$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;stop();if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)()}if(fileUrl)URL.revokeObjectURL(fileUrl);fileUrl=URL.createObjectURL(f);
+  try{const ab=await f.arrayBuffer();buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));
+    chunks=detect(buf,S.gap);idx=0;loadedEx="file";S.ex="file";$("src").textContent=f.name;exUI();renderList();info()}
+  catch(err){$("fileInfo").textContent="この音声は読み込めなかった"}};
+
+function exUI(){document.querySelectorAll("#exSel button").forEach(b=>b.classList.toggle("on",b.dataset.x===S.ex))}
+function selectEx(n){if(typeof bgRunning!=="undefined"&&bgRunning)stopBg();stop();setTimeout(renderHot,0);S.ex=n;save();chunks=DATA[n];idx=0;$("src").textContent=LBL(n);exUI();renderList();phaseUI("準備OK","var(--ink)","▶で開始");$("prog").style.width="0";$("left").textContent=""}
+Object.keys(DATA).forEach(n=>{const b=document.createElement("button");b.textContent=LABEL[n]||n;b.dataset.x=n;b.onclick=()=>selectEx(n);(LABEL[n]?$("exSel2"):$("exSel")).appendChild(b)});
+if(!DATA[S.ex])S.ex="11";
+document.querySelectorAll("#idxSeg button").forEach(b=>b.onclick=()=>{S.allIdx=b.dataset.a==="1";save();renderIndex();document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",x===b))});
+document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",(x.dataset.a==="1")===!!S.allIdx));
+bgUI();syncUI();selectEx(S.ex);renderIndex();renderMenu();
+
+}
+boot();
+</script>
+</body>
+</html>
