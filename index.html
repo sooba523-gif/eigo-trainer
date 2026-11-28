@@ -41,6 +41,14 @@ ol{padding-left:22px;margin:6px 0}
 ol li{font-size:14px;margin:4px 0;cursor:pointer}
 ol li.cur{color:var(--acc);font-weight:700}
 .hide{display:none}
+.deep{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.wstrip{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.wchip{flex:none;padding:5px 8px;font-size:14px;border-radius:8px}
+.wchip.st{font-weight:800}.wchip.ok{background:#e3f2e8}.wchip.mid{background:#fbe8c8}.wchip.bad{background:#f6d5d1;color:#a22}
+@media (prefers-color-scheme:dark){.wchip.ok{background:#1f3a2a}.wchip.mid{background:#4a3a1a}.wchip.bad{background:#5a2522;color:#ffb3ab}}
+.issue{margin:8px 0;padding-top:6px;border-top:1px dashed var(--line);font-size:14px}
+.issue .ab{flex:none;padding:3px 8px;font-size:12px;margin-left:6px}
+.dtbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}.dtbl td,.dtbl th{border-bottom:1px solid var(--line);padding:3px;text-align:right}.dtbl td:first-child,.dtbl th:first-child{text-align:left}
 #fastCard .fText{font-size:19px;line-height:1.7;min-height:0;margin:4px 0}
 #fastCard .fText .ph{display:inline;margin:0 4px 0 0}
 #fastCard .fText .phw{display:inline}
@@ -240,7 +248,8 @@ a[data-x]{color:var(--acc);text-decoration:underline;cursor:pointer;margin-right
   <canvas id="fLive" class="fLive" width="680" height="120"></canvas>
   <div class="fResult" id="fResult">&nbsp;</div>
   <div class="btns" id="fMeRow" style="display:none"><button id="fMe">▶ 自分</button><button id="fBoth">▶ お手本→自分</button></div>
-  <div id="fWave"></div><div class="vScore" id="fScore"></div><div class="fHints" id="fOne" style="display:none"></div><span id="fState" class="small"></span>
+  <div class="btns" id="fQuick"><button id="fModel1">▶ 本家（等速）</button><button id="fModelX">▶ 本家（目標の速さ）</button></div>
+  <div id="fDeep"></div><div id="fWave"></div><div class="vScore" id="fScore"></div><div class="fHints" id="fOne" style="display:none"></div><span id="fState" class="small"></span>
   <div class="btns"><button id="fModel">お手本</button><button id="fPace">ペース</button><button id="fAll">全文で計測</button></div>
   <div class="small" style="margin-top:8px">この素材の進み具合（3回連続クリアした一番速い倍率。🔒は前を3連続クリアすると開く）</div>
   <div class="fChips" id="fChips"></div>
@@ -369,7 +378,7 @@ function renderList(){
     li.onclick=()=>{idx=i;stop();unlock();start()};ol.appendChild(li)});
   mark();
 }
-function mark(){try{$("fWave").innerHTML="";$("fScore").innerHTML="";$("fOne").style.display="none";$("fMeRow").style.display="none";modelSeg=null}catch(e){}setTimeout(()=>{try{renderVoice()}catch(e){}},0);setTimeout(()=>{try{renderFast()}catch(e){}},0);if(askHist.length&&!askBusy&&$("askPanel").style.display==="none"){askHist=[]}setTimeout(()=>{try{renderRap()}catch(e){}},0);document.querySelectorAll("#list li").forEach((li,i)=>li.classList.toggle("cur",i===idx));$("pos").textContent=(idx+1)+" / "+chunks.length}
+function mark(){try{$("fDeep").innerHTML="";$("fWave").innerHTML="";$("fScore").innerHTML="";$("fOne").style.display="none";$("fMeRow").style.display="none";modelSeg=null}catch(e){}setTimeout(()=>{try{renderVoice()}catch(e){}},0);setTimeout(()=>{try{renderFast()}catch(e){}},0);if(askHist.length&&!askBusy&&$("askPanel").style.display==="none"){askHist=[]}setTimeout(()=>{try{renderRap()}catch(e){}},0);document.querySelectorAll("#list li").forEach((li,i)=>li.classList.toggle("cur",i===idx));$("pos").textContent=(idx+1)+" / "+chunks.length}
 
 const el=new Audio();el.preload="auto";try{el.preservesPitch=true;el.webkitPreservesPitch=true}catch(e){}el.setAttribute("playsinline","");
 let elUrl=null,unlocked=false,fileUrl=null,segActive=false;
@@ -724,7 +733,7 @@ async function analyzeMe(x,P){P=P||"v";x=trimSpeech(x);if(x.length<1600){$(P+"St
   vMetrics={speed:sp,pitchModel:mR,pitchMe:yR,contrastModel:mC,contrastMe:yC,beatErr:terr,strong:strong.map(w=>w.w),nuc:(ws.find(w=>w.nuc)||{}).w,en:chunks[idx].en};
   const bar=(lab,v,unit,ok)=>'<div class="vm"><span>'+lab+'</span><b class="'+(ok?"okc":"ngc")+'">'+v+unit+'</b></div>';
   $(P+"Score").innerHTML=bar("速さ（お手本比）",sp.toFixed(2),"倍",sp>=(+S.fastX||1)*0.95)+bar("高さの動き（お手本 "+mR.toFixed(1)+"）",yR.toFixed(1),"半音",yR>=mR*0.7)+bar("強弱の差（お手本 "+mC.toFixed(1)+"）",yC.toFixed(1),"dB",yC>=mC*0.75)+bar("強拍の位置のずれ",(terr*100).toFixed(0),"%",terr<0.08);
-  const one=oneTip(vMetrics);$(P+"One").innerHTML='<div class="small"><b>一点だけ</b></div><div style="font-size:15px;margin-top:4px">'+one+'</div>';
+  if(P==="f"){window.__deepTop=null;try{deepCompare(M.x,x,ws,M.t0)}catch(e){$("fDeep").innerHTML='<span class="small">詳しい比較に失敗：'+esc(e.message)+'</span>'}}let one=oneTip(vMetrics);if(P==="f"&&window.__deepTop){const d=window.__deepTop;one="<b>"+esc(d.r.w)+"</b>："+d.k+"。"+d.fix}$(P+"One").innerHTML='<div class="small"><b>一点だけ</b></div><div style="font-size:15px;margin-top:4px">'+one+'</div>';
   $(P+"State").textContent="比較済み"}
 function oneTip(m){const X=+S.fastX||1;const gaps=[];
   if(m.pitchMe<m.pitchModel*0.7)gaps.push([1-m.pitchMe/m.pitchModel,"高さの動きがお手本の"+Math.round(m.pitchMe/m.pitchModel*100)+"%。<b>"+esc(m.nuc||m.strong[0]||"")+"</b> の強い母音で、声をぐっと上げてから下ろす（階段を1段上がって降りる感じ）"]);
@@ -793,6 +802,61 @@ async function fMicToggle(){if(mRec&&mRec.state==="recording"){unlockMe();mRec.s
   mRec.start();fMicT0=performance.now();$("fTimer").classList.add("live");$("fTimer").textContent="■ 言い終えたらタップ（録音中）";$("fResult").innerHTML="&nbsp;";drawLive()}
 $("fMe").onclick=()=>{if(meUrl){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}meEl.muted=false;meEl.volume=1;if(!meEl.src.startsWith(meUrl))meEl.src=meUrl;meEl.currentTime=0;meEl.play()}};
 $("fBoth").onclick=async()=>{unlock();stop();rapStop();const c=chunks[idx];await loadSrc(S.ex);await playRange(c.s,c.e,Math.min(3,+S.fastX||1.3));await sleep(300);if(meUrl){meEl.currentTime=0;meEl.play()}};
+
+
+/* ---------- 本家との徹底比較 ---------- */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],vr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,vi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;
+    re[i+j]=ur+vr;im[i+j]=ui+vi;re[i+j+len/2]=ur-vr;im[i+j+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+let MELFB=null;
+function melfb(){if(MELFB)return MELFB;const N=512,sr=16000,nb=24,mel=f=>2595*Math.log10(1+f/700),imel=m=>700*(Math.pow(10,m/2595)-1);
+  const lo=mel(80),hi=mel(7600),pts=[];for(let i=0;i<nb+2;i++)pts.push(Math.floor((N+1)*imel(lo+(hi-lo)*i/(nb+1))/sr));
+  MELFB=[];for(let b=1;b<=nb;b++){const f=new Float32Array(N/2+1);for(let k=pts[b-1];k<pts[b];k++)f[k]=(k-pts[b-1])/Math.max(1,pts[b]-pts[b-1]);for(let k=pts[b];k<pts[b+1];k++)f[k]=(pts[b+1]-k)/Math.max(1,pts[b+1]-pts[b]);MELFB.push(f)}return MELFB}
+function feats(x){const H=160,W=400,N=512,fb=melfb();const n=Math.max(0,Math.floor((x.length-W)/H));const mf=[],cen=[],db=[];const win=new Float32Array(W);for(let i=0;i<W;i++)win[i]=0.54-0.46*Math.cos(2*Math.PI*i/(W-1));
+  for(let f=0;f<n;f++){const re=new Float32Array(N),im=new Float32Array(N);let e=0;for(let i=0;i<W;i++){const v=x[f*H+i]*win[i];re[i]=v;e+=v*v}fft(re,im);
+    const P=new Float32Array(N/2+1);let s=0,sw=0;for(let k=0;k<=N/2;k++){P[k]=re[k]*re[k]+im[k]*im[k];s+=P[k]*k;sw+=P[k]}cen.push(sw>0?s/sw*16000/N:0);db.push(10*Math.log10(e/W+1e-10));
+    const lm=fb.map(f=>{let a=0;for(let k=0;k<f.length;k++)a+=f[k]*P[k];return Math.log(a+1e-8)});const c=[];for(let q=1;q<=12;q++){let a=0;for(let m=0;m<lm.length;m++)a+=lm[m]*Math.cos(Math.PI*q*(m+0.5)/lm.length);c.push(a)}mf.push(c)}
+  const mean=new Array(12).fill(0);mf.forEach(c=>c.forEach((v,i)=>mean[i]+=v/mf.length));mf.forEach(c=>c.forEach((v,i)=>c[i]=v-mean[i]));return {mf,cen,db}}
+function dtw(A,B){const n=A.length,m=B.length,band=Math.max(20,Math.floor(Math.max(n,m)*0.25));const D=new Float32Array((n+1)*(m+1)).fill(Infinity);D[0]=0;const at=(i,j)=>i*(m+1)+j;
+  const dist=(a,b)=>{let s=0;for(let k=0;k<a.length;k++){const d=a[k]-b[k];s+=d*d}return Math.sqrt(s)};
+  for(let i=1;i<=n;i++){const jc=Math.round(i*m/n),j0=Math.max(1,jc-band),j1=Math.min(m,jc+band);for(let j=j0;j<=j1;j++){const c=dist(A[i-1],B[j-1]);D[at(i,j)]=c+Math.min(D[at(i-1,j)],D[at(i,j-1)],D[at(i-1,j-1)])}}
+  const map=new Int32Array(n);let i=n,j=m;const cost=new Float32Array(n);while(i>0&&j>0){map[i-1]=j-1;cost[i-1]=dist(A[i-1],B[j-1]);const a=D[at(i-1,j-1)],b=D[at(i-1,j)],c=D[at(i,j-1)];if(a<=b&&a<=c){i--;j--}else if(b<=c)i--;else j--}
+  return {map,cost}}
+function pitchMax(p,a,b){let m=-Infinity;for(let i=a;i<b&&i<p.length;i++)if(!isNaN(p[i])&&p[i]>m)m=p[i];return m===-Infinity?NaN:m}
+function mean(arr,a,b){let s=0,n=0;for(let i=Math.max(0,a);i<Math.min(arr.length,b);i++){s+=arr[i];n++}return n?s/n:NaN}
+let deepCtx=null;
+function deepCompare(MX,UX,ws,t0){if(!ws||!ws.length)return;const FM=feats(MX),FU=feats(UX);if(FM.mf.length<10||FU.mf.length<10)return;
+  const {map,cost}=dtw(FM.mf,FU.mf);const pM=pitchOf(MX),pU=pitchOf(UX);const totM=FM.mf.length,totU=FU.mf.length,R=totU/totM;
+  const avgCost=cost.reduce((a,b)=>a+b,0)/cost.length;
+  const mxM=Math.max(...FM.db),mxU=Math.max(...FU.db);
+  const rows=ws.map((w,i)=>{const a=Math.max(0,Math.round((w.s-t0)*100)),b=Math.min(totM-1,Math.max(a+1,Math.round((w.e-t0)*100)));
+    const ua=map[a],ub=Math.max(ua+1,map[b]);const durM=(b-a)/100,durU=(ub-ua)/100;
+    const lM=mean(FM.db,a,b)-mxM,lU=mean(FU.db,ua,ub)-mxU;const hM=pitchMax(pM,a,b),hU=pitchMax(pU,ua,ub);
+    const cM=mean(FM.cen,a,b),cU=mean(FU.cen,ua,ub);let cs=0;for(let k=a;k<b;k++)cs+=cost[k];cs=cs/Math.max(1,b-a)/avgCost;
+    const weak=FW.has(w.w.toLowerCase().replace(/'.*$/,""));
+    return {w:w.w,i,strong:(w.lv?w.lv===3:w.cw),nuc:!!w.nuc,weak,durM,durU,dn:(durU/durM)/R,dL:lU-lM,dH:(isNaN(hM)||isNaN(hU))?0:hU-hM,cM,cU,timbre:cs,ms:t0+a/100,me:t0+b/100,us:ua/100,ue:ub/100}});
+  const iss=[];
+  rows.forEach(r=>{
+    if((r.strong||r.nuc)&&r.dL<-4)iss.push({r,s:-r.dL/4,k:"弱すぎ",cause:"強拍なのに声量が本家より "+(-r.dL).toFixed(1)+"dB 小さい",fix:"<b>"+esc(r.w)+"</b> の強い母音で息を一気に出す。母音を少し長く、口を大きく開ける"});
+    if(r.nuc&&r.dH<-2)iss.push({r,s:-r.dH/2+0.5,k:"高さ不足",cause:"文の核なのに声の高さが本家より "+(-r.dH).toFixed(1)+" 半音低い",fix:"<b>"+esc(r.w)+"</b> の強い音節で声を1段上げて、すぐ下ろす（階段を1段上がって降りる）"});
+    if(r.weak&&r.dn>1.6&&r.durU>0.12)iss.push({r,s:r.dn-1,k:"長すぎ",cause:"弱く縮める語なのに、全体の速さを考えても本家の "+r.dn.toFixed(1)+" 倍の長さ",fix:"<b>"+esc(r.w)+"</b> を弱形に（"+(WEAK[r.w.toLowerCase()]||"あいまい母音 /ə/").split(" ")[0]+"）。口をほぼ閉じて一瞬で通過"});
+    if(r.weak&&r.dL>4)iss.push({r,s:r.dL/4,k:"強すぎ",cause:"弱い語なのに本家より "+r.dL.toFixed(1)+"dB 大きい",fix:"<b>"+esc(r.w)+"</b> は声を抜いて小さく。強い語との差が英語らしさになる"});
+    if(r.strong&&r.dn<0.6)iss.push({r,s:(1-r.dn)*1.5,k:"短すぎ",cause:"強拍が本家の "+r.dn.toFixed(2)+" 倍に潰れている",fix:"<b>"+esc(r.w)+"</b> の強い母音だけは時間を取る。速くするのは弱い語の方"});
+    if(r.timbre>1.6&&r.durM>0.08)iss.push({r,s:(r.timbre-1)*0.9,k:"音の形",cause:"音色（声の響きの形）の差がこの語で特に大きい（平均の "+r.timbre.toFixed(1)+" 倍）"+(r.cU&&r.cM?"。響きの重心が本家より"+(r.cU>r.cM*1.15?"高い（息や摩擦が強い・口が横に広い）":r.cU<r.cM*0.85?"低い（こもっている・口が縦に開いていない）":"近い"):""),fix:"<b>"+esc(r.w)+"</b> の音そのものがずれている可能性。下の▶で本家と1語ずつ聞き比べて、口の形を真似る"})});
+  iss.sort((a,b)=>b.s-a.s);window.__deepTop=iss[0]||null;const top=[];const seen=new Set();for(const x of iss){if(seen.has(x.r.i))continue;seen.add(x.r.i);top.push(x);if(top.length>=3)break}
+  const sev=r=>{let s=0;iss.filter(x=>x.r.i===r.i).forEach(x=>s=Math.max(s,x.s));return s};
+  deepCtx={rows,ux:UX};
+  const strip=rows.map(r=>{const s=sev(r);return '<button class="wchip '+(s>1.2?"bad":s>0.4?"mid":"ok")+(r.strong?" st":"")+'" data-wi="'+r.i+'">'+esc(r.w)+'</button>'}).join("");
+  const tbl='<table class="dtbl"><tr><th>語</th><th>長さ</th><th>声量</th><th>高さ</th><th>音色</th></tr>'+rows.map(r=>'<tr><td>'+(r.strong?"<b>":"")+esc(r.w)+(r.strong?"</b>":"")+'</td><td class="'+(r.dn>1.5||r.dn<0.6?"ngc":"")+'">'+r.dn.toFixed(2)+'×</td><td class="'+(Math.abs(r.dL)>4?"ngc":"")+'">'+(r.dL>=0?"+":"")+r.dL.toFixed(1)+'</td><td class="'+(Math.abs(r.dH)>2?"ngc":"")+'">'+(r.dH>=0?"+":"")+r.dH.toFixed(1)+'</td><td class="'+(r.timbre>1.6?"ngc":"")+'">'+r.timbre.toFixed(1)+'</td></tr>').join("")+'</table>';
+  $("fDeep").innerHTML='<div class="deep"><div class="small"><b>本家との1語ずつ比較</b>（語をタップ＝本家→自分の順でその語だけ再生）</div><div class="wstrip">'+strip+'</div>'+
+    (top.length?'<div class="small" style="margin-top:6px"><b>直すところ（差が大きい順）</b></div>'+top.map((x,n)=>'<div class="issue"><span class="kind">'+x.k+'</span> <b>'+esc(x.r.w)+'</b>　<button class="ab" data-wi="'+x.r.i+'">▶ 聞き比べ</button><div class="why">原因：'+x.cause+'</div><div>直し方：'+x.fix+'</div></div>').join(""):'<div class="okc" style="margin-top:6px">目立つ差なし。目標の速さを上げよう</div>')+
+    '<details class="fHintWrap"><summary>数値の表（長さは全体の速さで補正した本家比、声量・高さは本家との差、音色は平均の何倍ずれているか）</summary>'+tbl+'</details></div>';
+  $("fDeep").querySelectorAll("[data-wi]").forEach(b=>b.onclick=()=>abWord(+b.dataset.wi))}
+async function abWord(i){if(!deepCtx)return;const r=deepCtx.rows[i];unlock();stop();rapStop();await loadSrc(S.ex);await playRange(Math.max(0,r.ms-0.03),r.me+0.05,1);await sleep(250);
+  const x=deepCtx.ux.slice(Math.max(0,Math.floor((r.us-0.03)*16000)),Math.floor((r.ue+0.05)*16000));const b=ctx.createBuffer(1,Math.max(1,x.length),16000);b.getChannelData(0).set(x);
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}const u=URL.createObjectURL(encodeWav(b));meEl.src=u;meEl.muted=false;meEl.play().catch(()=>{});setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){};if(meUrl)meEl.src=meUrl},4000)}
+$("fModel1").onclick=async()=>{unlock();stop();rapStop();fStopAll();const c=chunks[idx];await loadSrc(S.ex);await playRange(c.s,c.e,1)};
+$("fModelX").onclick=()=>$("fModel").click();
 
 function fAllTarget(){let s=0;(BEATS[S.ex]||[]).forEach(ws=>{if(ws&&ws.length)s+=ws[ws.length-1][2]-ws[0][1]});return s/(+S.fastX||1.3)}
 function fLight(i){document.querySelectorAll("#fText .rw").forEach(e=>e.classList.toggle("on",+e.dataset.i===i))}
