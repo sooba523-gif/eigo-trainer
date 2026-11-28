@@ -41,6 +41,7 @@ ol{padding-left:22px;margin:6px 0}
 ol li{font-size:14px;margin:4px 0;cursor:pointer}
 ol li.cur{color:var(--acc);font-weight:700}
 .hide{display:none}
+.addPack{margin-top:12px;width:100%;background:transparent;border:1px dashed var(--sub);color:var(--sub)}
 .bpBox{padding:4px 0}
 .bpFlow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;margin:6px 0}
 .bpW{display:inline-flex;flex-direction:column;align-items:center;padding:2px 3px;border-radius:6px;cursor:pointer}
@@ -175,7 +176,7 @@ a[data-x]{color:var(--acc);text-decoration:underline;cursor:pointer;margin-right
   <div class="small" style="margin-top:8px">素材の選び方：新しい素材は「この素材」を1つ選んで1〜6。7の復習は前日・3日前・1週間前の素材。</div>
 </div>
 
-<div class="card"><div class="small">基礎英文（例題）</div><div class="exgrid" id="exSel"></div><div class="small" style="margin-top:10px">ネイティブ素材</div><div class="exgrid2" id="exSel2"></div></div>
+<div class="card"><div class="small">基礎英文（例題）</div><div class="exgrid" id="exSel"></div><div class="small" style="margin-top:10px">ネイティブ素材</div><div class="exgrid2" id="exSel2"></div><div id="exGroups"></div><button id="addPackBtn" class="addPack">＋ 追加パックを入れる</button></div>
 
 <div class="card" id="bgCard">
   <div class="small">連続再生（画面オフ・ロック中も流す用）</div>
@@ -331,12 +332,17 @@ let PACK=null,AUD={};
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("trainerPack",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function idbGet(k){const db=await idb();return new Promise(res=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}
 async function idbPut(k,v){const db=await idb();return new Promise(res=>{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)})}
-function openPack(ab){const files=fflate.unzipSync(new Uint8Array(ab));const dj=Object.keys(files).find(k=>k.endsWith("data.json"));if(!dj)throw new Error("data.json が無い");
-  PACK=JSON.parse(new TextDecoder().decode(files[dj]));for(const k of Object.keys(files)){const m=k.match(/audio\/([^\/]+)\.mp3$/);if(m)AUD[m[1]]=URL.createObjectURL(new Blob([files[k]],{type:"audio/mpeg"}))}}
+function readZip(ab){const files=fflate.unzipSync(new Uint8Array(ab));const dj=Object.keys(files).find(k=>k.endsWith("data.json"));if(!dj)throw new Error("data.json が無い");return {files,d:JSON.parse(new TextDecoder().decode(files[dj]))}}
+function addAudio(files){for(const k of Object.keys(files)){const m=k.match(/audio\/([^\/]+)\.mp3$/);if(m)AUD[m[1]]=URL.createObjectURL(new Blob([files[k]],{type:"audio/mpeg"}))}}
+function mergeAddon(ab){const {files,d}=readZip(ab);if(!d.ADDON)throw new Error("追加パックではない");for(const T of Object.keys(d)){if(T==="ADDON"||T==="NAME")continue;PACK[T]=PACK[T]||{};Object.assign(PACK[T],d[T])}addAudio(files);return d.NAME||"追加"}
+async function loadAddons(){const a=(await idbGet("addons"))||{};for(const n of Object.keys(a)){try{mergeAddon(a[n])}catch(e){}}}
+async function saveAddon(ab){const {d}=readZip(ab);if(!d.ADDON)return false;const a=(await idbGet("addons"))||{};a[d.NAME||("追加"+Date.now())]=ab;await idbPut("addons",a);return true}
+function openPack(ab){const {files,d}=readZip(ab);if(d.ADDON)throw new Error("これは追加パック。先に素材パックを入れて");
+  PACK=d;for(const k of Object.keys(files)){const m=k.match(/audio\/([^\/]+)\.mp3$/);if(m)AUD[m[1]]=URL.createObjectURL(new Blob([files[k]],{type:"audio/mpeg"}))}}
 async function boot(){const ov=document.getElementById("packOv");try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-  const ab=await idbGet("pack");if(ab){try{openPack(ab);ov.style.display="none";main();return}catch(e){}}
+  const ab=await idbGet("pack");if(ab){try{openPack(ab);await loadAddons();ov.style.display="none";main();return}catch(e){}}
   ov.style.display="flex";document.getElementById("packFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;document.getElementById("packMsg").textContent="読み込み中…（数秒）";
-    try{const ab=await f.arrayBuffer();openPack(ab);await idbPut("pack",ab);ov.style.display="none";main()}catch(err){document.getElementById("packMsg").textContent="読み込めなかった："+err.message}}}
+    try{const ab=await f.arrayBuffer();openPack(ab);await idbPut("pack",ab);await loadAddons();ov.style.display="none";main()}catch(err){document.getElementById("packMsg").textContent="読み込めなかった："+err.message}}}
 
 function main(){
 
@@ -903,7 +909,7 @@ function renderBP(){const box=$("bpBox");if(!box)return;const bp=((PACK.BP||{})[
     '<div class="small" style="margin-top:2px">上の記号＝声の高さの動き　太字の発音記号＝強い母音　棒＝声量　‿＝つなげる　｜＝間。語をタップ＝本家のその語だけ 0.6倍→等速</div>'+
     '<div class="bpPts"><div class="small"><b>真似のポイント（実測から）</b></div>'+pts.map(p=>'<div class="bpP">・'+p+'</div>').join("")+'</div>';
   box.querySelectorAll(".bpW").forEach(e=>e.onclick=async()=>{const w=(BEATS[S.ex]||[])[idx][+e.dataset.i];if(!w)return;unlock();stop();rapStop();await loadSrc(S.ex);for(const rt of [0.6,1]){await playRange(w[1]-0.03,w[2]+0.05,rt);await sleep(300)}})}
-async function repack(){const inp=document.createElement("input");inp.type="file";inp.accept=".zip,application/zip";inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const ab=await f.arrayBuffer();openPack(ab);await idbPut("pack",ab);location.reload()}catch(e){alert("読み込めなかった")}};inp.click()}
+async function repack(){const inp=document.createElement("input");inp.type="file";inp.accept=".zip,application/zip";inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const ab=await f.arrayBuffer();if(await saveAddon(ab)){location.reload();return}openPack(ab);await idbPut("pack",ab);location.reload()}catch(e){alert("読み込めなかった："+e.message)}};inp.click()}
 
 function fAllTarget(){let s=0;(BEATS[S.ex]||[]).forEach(ws=>{if(ws&&ws.length)s+=ws[ws.length-1][2]-ws[0][1]});return s/(+S.fastX||1.3)}
 function fLight(i){document.querySelectorAll("#fText .rw").forEach(e=>e.classList.toggle("on",+e.dataset.i===i))}
@@ -1000,9 +1006,13 @@ $("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;stop();if(!c
     chunks=detect(buf,S.gap);idx=0;loadedEx="file";S.ex="file";$("src").textContent=f.name;exUI();renderList();info()}
   catch(err){$("fileInfo").textContent="この音声は読み込めなかった"}};
 
-function exUI(){document.querySelectorAll("#exSel button").forEach(b=>b.classList.toggle("on",b.dataset.x===S.ex))}
+function exUI(){document.querySelectorAll("#exSel button,#exSel2 button,#exGroups button").forEach(b=>b.classList.toggle("on",b.dataset.x===S.ex))}
 function selectEx(n){if(typeof bgRunning!=="undefined"&&bgRunning)stopBg();stop();setTimeout(renderHot,0);S.ex=n;save();chunks=DATA[n];idx=0;$("src").textContent=LBL(n);exUI();renderList();phaseUI("準備OK","var(--ink)","▶で開始");$("prog").style.width="0";$("left").textContent=""}
-Object.keys(DATA).forEach(n=>{const b=document.createElement("button");b.textContent=LABEL[n]||n;b.dataset.x=n;b.onclick=()=>selectEx(n);(LABEL[n]?$("exSel2"):$("exSel")).appendChild(b)});
+const GROUP=PACK.GROUP||{};const gBox={};
+Object.keys(DATA).forEach(n=>{const b=document.createElement("button");b.textContent=LABEL[n]||n;b.dataset.x=n;b.onclick=()=>selectEx(n);const g=GROUP[n];
+  if(g){if(!gBox[g]){const h=document.createElement("div");h.className="small";h.style.marginTop="10px";h.textContent=g;const d=document.createElement("div");d.className="exgrid2";$("exGroups").append(h,d);gBox[g]=d}gBox[g].appendChild(b)}
+  else (LABEL[n]?$("exSel2"):$("exSel")).appendChild(b)});
+$("addPackBtn").onclick=repack;
 if(!DATA[S.ex])S.ex="11";
 document.querySelectorAll("#idxSeg button").forEach(b=>b.onclick=()=>{S.allIdx=b.dataset.a==="1";save();renderIndex();document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",x===b))});
 document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",(x.dataset.a==="1")===!!S.allIdx));
