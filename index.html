@@ -69,7 +69,9 @@ ol li.cur{color:var(--acc);font-weight:700}
 #fastCard .fTarget{font-size:24px;margin:4px 0 0}
 #fastCard .fLive{height:48px}
 #fastCard .btns button{padding:8px 4px;font-size:13px}
-.fCtl{gap:6px}
+.fCtl{gap:6px;flex-wrap:wrap}
+.fMini{flex:0 0 100%;font-size:16px;line-height:1.45;padding:2px 2px 4px;max-height:4.6em;overflow:hidden;cursor:pointer}
+.fMini .rw{margin-right:5px}.fMini .e3,.fMini .cw{font-weight:800}.fMini .e1,.fMini .fw{opacity:.5;font-size:14px}.fMini .nuc{color:var(--speak);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}.fMini .mt{font-size:12px;color:var(--sub);margin-right:6px}.fMini .mk{font-size:12px;color:var(--think);margin-left:4px}
 .fCtl #fPrev,.fCtl #fNext{flex:0 0 56px}
 .fCtl .fTimer{flex:1;margin:0;padding:14px 4px;font-size:16px;width:auto}
 .fHintWrap{margin:6px 0}
@@ -269,7 +271,7 @@ a[data-x]{color:var(--acc);text-decoration:underline;cursor:pointer;margin-right
   <div class="small" style="margin-top:8px">詰まりドリル（印をつけた語を含むフレーズを 0.6倍→等速→目標速度）</div>
   <div class="btns"><button id="fStuckRun">▶ 詰まりドリル</button><button id="fStuckClear">印を全部消す</button></div>
   <div class="small" id="fStuckList"></div>
-  <div class="rapCtl fCtl"><button id="fPrev">⏮</button><button id="fTimer" class="fTimer">● タップで計測スタート</button><button id="fNext">⏭</button><button id="fStop" style="display:none">■</button></div>
+  <div class="rapCtl fCtl"><div id="fMini" class="fMini"></div><button id="fPrev">⏮</button><button id="fTimer" class="fTimer">● タップで計測スタート</button><button id="fNext">⏭</button><button id="fStop" style="display:none">■</button></div>
 </div>
 
 <div class="card" id="voiceCard" style="display:none">
@@ -666,7 +668,10 @@ function renderFast(){const c=chunks[idx];if(!c)return;if(!(mRec&&mRec.state==="
   $("fTgtSub").textContent=fAllMode?"　全文の目標（"+chunks.length+"チャンク）":"　お手本 "+span.toFixed(2)+"秒・"+(syl/tgt).toFixed(1)+"音節/秒";
   const ph=(CUE[S.ex]||{})[idx]||[[0,ws.length-1,""]];const kn=(KANA[S.ex]||{})[idx]||{};
   $("fText").innerHTML=ph.map(([a,b],p)=>'<span class="ph"><span class="phw">'+ws.slice(a,b+1).map((x,k)=>{const i=a+k;const st=fStuck.some(s=>s.x===S.ex&&s.c===idx&&s.i===i);
-    return '<span id="fw'+i+'" data-i="'+i+'" class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+(st?" stuck":"")+'">'+esc(x.w)+'</span>'}).join("")+'</span>'+(kn[p]?'<span class="phk">⚡ '+esc(kn[p])+'</span>':'')+'</span>').join("")+'<span class="breath">（息）</span>';renderHints(ws);try{renderBP()}catch(e){}
+    return '<span id="fw'+i+'" data-i="'+i+'" class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+(st?" stuck":"")+'">'+esc(x.w)+'</span>'}).join("")+'</span>'+(kn[p]?'<span class="phk">⚡ '+esc(kn[p])+'</span>':'')+'</span>').join("")+'<span class="breath">（息）</span>';
+  try{$("fMini").innerHTML='<span class="mt">'+(idx+1)+'/'+chunks.length+'・目標 '+(fAllMode?fAllTarget().toFixed(1):tgt.toFixed(2))+'秒</span>'+ws.map(x=>'<span class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+'">'+esc(x.w)+'</span>').join("")+Object.values(kn).map(k=>'<span class="mk">⚡'+esc(k)+'</span>').join("");
+    $("fMini").onclick=()=>$("fText").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}
+  renderHints(ws);try{renderBP()}catch(e){}
   $("fText").querySelectorAll(".rw").forEach(s=>s.onclick=()=>{const i=+s.dataset.i;const k=fStuck.findIndex(z=>z.x===S.ex&&z.c===idx&&z.i===i);
     if(k>=0)fStuck.splice(k,1);else fStuck.push({x:S.ex,c:idx,i});fSave();renderFast()});
   const r=(fRec[S.ex]||{})[idx];$("fStat").textContent=r?("ベスト "+r.best.toFixed(2)+"秒・3連続 "+(r.cleared||0).toFixed(1)+"倍"+((r.sx===X&&r.st)?"・連続"+r.st+"回":"")):"記録なし";
@@ -1019,7 +1024,7 @@ document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",(
 bgUI();syncUI();selectEx(S.ex);renderIndex();renderMenu();
 
 }
-const APPV="2026-11-28c";
+const APPV="2026-11-28d";
 async function checkUpdate(){try{const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const s=await r.text();const m=s.match(/const APPV="([^"]+)"/);
   if(m&&m[1]!==APPV){const d=document.createElement("div");d.id="updBar";d.textContent="🔄 新しい版があります（タップで更新）";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#2e7d5b;color:#fff;text-align:center;padding:12px;font-weight:700";
     d.onclick=()=>location.replace(location.pathname+"?v="+Date.now());document.body.appendChild(d)}}catch(e){}}
