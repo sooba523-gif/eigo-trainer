@@ -259,7 +259,8 @@ a[data-x]{color:var(--acc);text-decoration:underline;cursor:pointer;margin-right
   <details class="fHintWrap" id="bpWrap" open><summary>🔬 本家の設計図（実測）</summary><div id="bpBox" class="bpBox"></div></details>
   <details class="fHintWrap"><summary>💡 速く言うヒント（タップで開く）</summary><div class="fHints" id="fHints"></div></details>
   <div class="small" style="margin-top:2px">語をタップ＝「ここで詰まった」の印（もう一度で解除）。印は下の詰まりドリルに集まる</div>
-  <div class="seg" id="fMicSeg"><button data-m="1">🎙 録音で計測</button><button data-m="0">タップで計測</button></div>
+  <div class="seg" id="fMicSeg"><button data-m="1">🎙 録音で計測</button><button data-m="2">🎧 シャドーイング</button><button data-m="0">タップで計測</button></div>
+  <div class="small" id="fShNote" style="display:none;margin-top:4px">本家が流れると同時に録音。本家にぴったり重ねて言う。<b>イヤホン推奨</b>（スピーカーだと本家の音を拾いやすい）</div>
   <div class="small" style="margin-top:6px">録音のあと自動で流す</div><div class="seg" id="fAfterSeg"><button data-a="me">自分だけ</button><button data-a="mm">自分→本家</button><button data-a="no">流さない</button></div>
   <canvas id="fLive" class="fLive" width="720" height="300"></canvas>
   <div class="fResult" id="fResult">&nbsp;</div>
@@ -792,9 +793,9 @@ $("vAsk").onclick=async()=>{if(!sampleFn){$("vAskOut").style.display="block";$("
 
 let micStream=null,mRec=null,mChunks=[],micRAF=0,micSrc=null,micAn=null,fMicT0=0,levels=[];
 function fMicOn(){return S.fMic!==false&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!!window.MediaRecorder}
-function fMicUI(){document.querySelectorAll("#fMicSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.m==="1")===fMicOn()));
-  if(!fTiming&&!(mRec&&mRec.state==="recording"))$("fTimer").textContent=fMicOn()?"🎙 タップで録音スタート":"● タップで計測スタート";$("fLive").style.display=fMicOn()?"block":"none";drawIdleLane()}
-document.querySelectorAll("#fMicSeg button").forEach(b=>b.onclick=()=>{S.fMic=b.dataset.m==="1";save();fMicUI()});
+function fMicUI(){const m=fMicOn()?(S.fSh?"2":"1"):"0";document.querySelectorAll("#fMicSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));$("fShNote").style.display=m==="2"?"block":"none";
+  if(!fTiming&&!(mRec&&mRec.state==="recording")&&!shRun)$("fTimer").textContent=m==="2"?"🎧 タップで本家と同時スタート":(m==="1"?"🎙 タップで録音スタート":"● タップで計測スタート");$("fLive").style.display=fMicOn()?"block":"none";drawIdleLane()}
+document.querySelectorAll("#fMicSeg button").forEach(b=>b.onclick=()=>{S.fMic=b.dataset.m!=="0";S.fSh=b.dataset.m==="2";save();fMicUI()});
 function laneModel(){const ws=rapWords();if(!ws||fAllMode)return null;const X=+S.fastX||1.3;const t0=ws[0].s;const bp=(((PACK.BP||{})[S.ex]||{})[idx]||{}).w||[];
   return ws.map((w,i)=>{const r=bp[i]||[];return {w:w.w,s:(w.s-t0)/X,e:(w.e-t0)/X,db:r[6]!=null?r[6]:-10,p0:r[7],p1:r[8],pm:r[9],st:(w.lv?w.lv>=3:w.cw),nuc:w.nuc,fw:w.lv===1}})}
 function pitchAC(buf,sr){const n=buf.length>>1;let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);if(rms<0.008)return 0;
@@ -836,6 +837,43 @@ function silentUrl(){if(window.__silent)return window.__silent;const sr=8000,n=8
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
   window.__silent=URL.createObjectURL(new Blob([b],{type:"audio/wav"}));return window.__silent}
 function unlockMe(){try{meEl.muted=false;meEl.volume=1;meEl.src=silentUrl();const p=meEl.play();if(p)p.catch(()=>{})}catch(e){}}
+let shRun=null;
+function pear(a,b){const n=a.length;if(n<8)return NaN;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a[i];mb+=b[i]}ma/=n;mb/=n;let sab=0,saa=0,sbb=0;for(let i=0;i<n;i++){const x=a[i]-ma,y=b[i]-mb;sab+=x*y;saa+=x*x;sbb+=y*y}return sab/Math.sqrt(saa*sbb+1e-12)}
+async function shToggle(){if(shRun){shRun.abort=true;try{el.pause()}catch(e){}return}
+  const ws=rapWords();if(!ws||fAllMode){$("fResult").textContent="シャドーイングは1チャンクずつで使える";return}
+  fStopAll();unlock();unlockMe();try{if(navigator.audioSession)navigator.audioSession.type="play-and-record"}catch(e){}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}catch(e){$("fResult").textContent="マイクが使えない。設定でマイクを許可して";return}
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")await ctx.resume();
+  const src=ctx.createMediaStreamSource(st),an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);const buf=new Float32Array(2048);
+  const R={abort:false};shRun=R;const ch=[];const rec=new MediaRecorder(st);rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+  const X=+S.fastX||1.3;const tgt=fSpan(ws)/X;const t0w=ws[0].s;const cv=$("fLive"),g=cv.getContext("2d");const tr=[],lv=[];let endAt=null,lastPh=0;
+  $("fTimer").classList.add("live");$("fTimer").textContent="🎧 本家に重ねて言う（タップで中止）";$("fResult").innerHTML="&nbsp;";window.__laneLast={x:S.ex,c:idx,all:false};
+  rec.start();await loadSrc(S.ex);const c=chunks[idx];
+  let raf=0;(function f(){an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;const v=Math.sqrt(s/buf.length);
+    let ph;if(endAt==null){ph=(el.currentTime-t0w)/X}else{ph=lastPh+(performance.now()-endAt)/1000}
+    if(ph>=-0.3){tr.push({t:ph,f:pitchAC(buf,ctx.sampleRate),v});lv.push(v);lastPh=Math.max(lastPh,ph)}
+    drawLane(g,cv.width,cv.height,null,tgt,{lv:[],per:0.016,tr,off:0},Math.max(0,ph));raf=requestAnimationFrame(f)})();
+  await sleep(250);if(!R.abort)await playRange(Math.max(0,t0w-0.05),c.e,Math.min(3,X));endAt=performance.now();
+  if(!R.abort)await sleep(700);cancelAnimationFrame(raf);
+  await new Promise(res=>{rec.onstop=res;rec.stop()});try{st.getTracks().forEach(k=>k.stop())}catch(e){}try{src.disconnect()}catch(e){}try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  shRun=null;$("fTimer").classList.remove("live");$("fTimer").textContent="🎧 もう一回（本家と同時）";
+  if(R.abort){$("fResult").textContent="中止した";return}
+  try{const blob=new Blob(ch,{type:rec.mimeType||"audio/mp4"});const ab=await blob.arrayBuffer();const b=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));const x=toMono16k(b);
+    if(!modelSeg)modelSeg=await getModelSeg();const M=modelSeg;const mE=envOf(M.x),mP=pitchOf(M.x);
+    const at=tau=>{const k=Math.round(((t0w+tau*X)-M.t0)*100);return k>=0&&k<mE.length?k:-1};const mx=Math.max(...mE);
+    const U=tr.filter(p=>p.t>=0);let best=-2,lag=0;
+    for(let L=0;L<=0.9;L+=0.01){const a=[],bb=[];for(const p of U){const k=at(p.t-L);if(k<0)continue;a.push(20*Math.log10(p.v+1e-5));bb.push(20*Math.log10(mE[k]+1e-5))}const r=pear(a,bb);if(r>best){best=r;lag=L}}
+    const uv=U.filter(p=>p.f>0).map(p=>p.f).sort((a,b)=>a-b);const umed=uv.length?uv[uv.length>>1]:0;const pa=[],pb=[],va=[],vb=[];
+    for(const p of U){const k=at(p.t-lag);if(k<0)continue;va.push(20*Math.log10(p.v+1e-5));vb.push(20*Math.log10(mE[k]+1e-5));if(p.f>0&&umed&&!isNaN(mP[k])){const s2=12*Math.log2(p.f/umed);if(Math.abs(s2)<11){pa.push(s2);pb.push(mP[k])}}}
+    const pc=pear(pa,pb),vc=pear(va,vb);const pct=v=>isNaN(v)?"—":Math.max(0,Math.round(v*100))+"%";
+    const lagTxt=lag<=0.25?'<b class="okc">'+lag.toFixed(2)+'秒</b>':(lag<=0.45?'<b>'+lag.toFixed(2)+'秒</b>':'<b class="ngc">'+lag.toFixed(2)+'秒</b>');
+    $("fResult").innerHTML='遅れ '+lagTxt+'　抑揚の一致 <b>'+pct(pc)+'</b>　強弱の一致 <b>'+pct(vc)+'</b><br><span class="small">遅れ＝本家からどれだけ後ろを追っているか（0.25秒以内が目安）。一致＝高さ・強弱の動きが本家とどれだけ同じ形か。レーンの赤い点は遅れの分だけ左にずらして重ねてある</span>';
+    window.__shLast={x:S.ex,c:idx,lag,pc,vc};window.__liveData={x:S.ex,c:idx,lv:[],per:0.016,tr,off:lag};
+    drawLane(g,cv.width,cv.height,null,tgt,{lv:[],per:0.016,tr,off:lag},null);
+    const y=trimSpeech(x);if(y.length>3200){const b2=ctx.createBuffer(1,y.length,16000);b2.getChannelData(0).set(y);if(meUrl)URL.revokeObjectURL(meUrl);meUrl=URL.createObjectURL(encodeWav(b2));meEl.src=meUrl;$("fMeRow").style.display="flex";
+      const AF=S.fAfter||"me";if(AF!=="no"){meEl.muted=false;const pr=meEl.play();if(pr)pr.then(()=>{if(AF==="mm")afterMeModel()}).catch(()=>{})}
+      $("fOne").style.display="block";await analyzeMe(y,"f")}
+  }catch(e){$("fResult").textContent="録音を読めなかった："+(e&&e.message||e)}}
 async function fMicToggle(){if(mRec&&mRec.state==="recording"){unlockMe();mRec.stop();return}
   fStopAll();unlock();unlockMe();try{if(navigator.audioSession)navigator.audioSession.type="play-and-record"}catch(e){}
   try{if(!micStream)micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
@@ -959,7 +997,7 @@ async function repack(){const inp=document.createElement("input");inp.type="file
 function fAllTarget(){let s=0;(BEATS[S.ex]||[]).forEach(ws=>{if(ws&&ws.length)s+=ws[ws.length-1][2]-ws[0][1]});return s/(+S.fastX||1.3)}
 function fLight(i){document.querySelectorAll("#fText .rw").forEach(e=>e.classList.toggle("on",+e.dataset.i===i))}
 function fStopAll(){fTok++;fTiming=false;try{clickEl.pause();el.pause();clearInterval(segTimer)}catch(e){}fLight(-1);$("fTimer").textContent=fAllMode?"● タップで全文の計測スタート":"● タップで計測スタート";$("fTimer").classList.remove("live")}
-$("fTimer").onclick=()=>{if(fMicOn()){fMicToggle();return}if(!fTiming){fStopAll();fTiming=true;fT0=performance.now();$("fTimer").textContent="■ 言い終えたらタップ";$("fTimer").classList.add("live");$("fResult").innerHTML="&nbsp;";return}
+$("fTimer").onclick=()=>{if(fMicOn()&&S.fSh){shToggle();return}if(fMicOn()){fMicToggle();return}if(!fTiming){fStopAll();fTiming=true;fT0=performance.now();$("fTimer").textContent="■ 言い終えたらタップ";$("fTimer").classList.add("live");$("fResult").innerHTML="&nbsp;";return}
   const sec=(performance.now()-fT0)/1000;fTiming=false;$("fTimer").classList.remove("live");fJudge(sec)};
 function fJudge(sec){
   const ws=rapWords();const X=+S.fastX||1.3;const tgt=fAllMode?fAllTarget():fSpan(ws)/X;const ok=sec<=tgt*1.05;
@@ -1064,7 +1102,7 @@ document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",(
 bgUI();syncUI();selectEx(S.ex);renderIndex();renderMenu();
 
 }
-const APPV="2026-11-28i";
+const APPV="2026-11-28j";
 async function checkUpdate(){try{const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const s=await r.text();const m=s.match(/const APPV="([^"]+)"/);
   if(m&&m[1]!==APPV){const d=document.createElement("div");d.id="updBar";d.textContent="🔄 新しい版があります（タップで更新）";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#2e7d5b;color:#fff;text-align:center;padding:12px;font-weight:700";
     d.onclick=()=>location.replace(location.pathname+"?v="+Date.now());document.body.appendChild(d)}}catch(e){}}
