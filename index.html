@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src blob: data:; font-src data:; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src 'self' blob: data:; font-src data:; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; manifest-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1019,7 +1019,11 @@ document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",(
 bgUI();syncUI();selectEx(S.ex);renderIndex();renderMenu();
 
 }
-boot();
+const APPV="2026-11-28c";
+async function checkUpdate(){try{const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const s=await r.text();const m=s.match(/const APPV="([^"]+)"/);
+  if(m&&m[1]!==APPV){const d=document.createElement("div");d.id="updBar";d.textContent="🔄 新しい版があります（タップで更新）";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#2e7d5b;color:#fff;text-align:center;padding:12px;font-weight:700";
+    d.onclick=()=>location.replace(location.pathname+"?v="+Date.now());document.body.appendChild(d)}}catch(e){}}
+boot();setTimeout(checkUpdate,1500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 </script>
 </body>
 </html>
