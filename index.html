@@ -41,6 +41,19 @@ ol{padding-left:22px;margin:6px 0}
 ol li{font-size:14px;margin:4px 0;cursor:pointer}
 ol li.cur{color:var(--acc);font-weight:700}
 .hide{display:none}
+#fastCard .fText{font-size:19px;line-height:1.7;min-height:0;margin:4px 0}
+#fastCard .fText .ph{display:inline;margin:0 4px 0 0}
+#fastCard .fText .phw{display:inline}
+#fastCard .fText .rw{padding:0 2px;margin:0}
+#fastCard .fText .phk{display:inline;font-size:12px;margin:0 6px 0 2px}
+#fastCard .fTarget{font-size:24px;margin:4px 0 0}
+#fastCard .fLive{height:48px}
+#fastCard .btns button{padding:8px 4px;font-size:13px}
+.fCtl{gap:6px}
+.fCtl #fPrev,.fCtl #fNext{flex:0 0 56px}
+.fCtl .fTimer{flex:1;margin:0;padding:14px 4px;font-size:16px;width:auto}
+.fHintWrap{margin:6px 0}
+.fHintWrap summary{font-size:14px;color:var(--acc);cursor:pointer;padding:6px 0}
 .fLive{width:100%;height:60px;margin-top:6px;border:1px solid var(--line);border-radius:10px}
 .vWave{margin-top:8px}
 .vScore{margin-top:6px}
@@ -214,28 +227,27 @@ a[data-x]{color:var(--acc);text-decoration:underline;cursor:pointer;margin-right
 </div>
 
 <div class="card" id="fastCard">
-  <div class="small">早口ゾーン（目標の速さで言い切る練習。自分の声は録らず、タップで時間を測る）</div>
+  <div class="small">早口ゾーン（目標の速さで言い切る。下の緑ボタンで録音→止めると自分の声がすぐ流れる）</div>
   <div class="meta" style="margin-top:4px"><span id="fPos"></span><span id="fStat"></span></div>
   <label class="row">目標の速さ（ナレーター比。1.3≒ネイティブの早口）<b id="vFastX"></b></label>
   <input type="range" id="fastX" min="1" max="2.5" step="0.05">
   <div class="seg" id="fastSeg"><button data-x="1.3">1.3</button><button data-x="1.6">1.6</button><button data-x="2">2.0</button><button data-x="2.5">2.5</button></div>
   <div class="fTarget"><span id="fTgt">-</span><span class="small" id="fTgtSub"></span></div>
   <div class="rapText fText" id="fText"></div>
-  <div class="fHints" id="fHints"></div>
+  <details class="fHintWrap"><summary>💡 速く言うヒント（タップで開く）</summary><div class="fHints" id="fHints"></div></details>
   <div class="small" style="margin-top:2px">語をタップ＝「ここで詰まった」の印（もう一度で解除）。印は下の詰まりドリルに集まる</div>
   <div class="seg" id="fMicSeg"><button data-m="1">🎙 録音で計測</button><button data-m="0">タップで計測</button></div>
-  <button id="fTimer" class="fTimer">● タップで計測スタート</button>
   <canvas id="fLive" class="fLive" width="680" height="120"></canvas>
   <div class="fResult" id="fResult">&nbsp;</div>
   <div class="btns" id="fMeRow" style="display:none"><button id="fMe">▶ 自分</button><button id="fBoth">▶ お手本→自分</button></div>
   <div id="fWave"></div><div class="vScore" id="fScore"></div><div class="fHints" id="fOne" style="display:none"></div><span id="fState" class="small"></span>
-  <div class="btns"><button id="fModel">お手本<br>（目標速度）</button><button id="fPace">ペースメーカー<br>（音なし＋クリック）</button><button id="fAll">全文を<br>通しで計測</button></div>
+  <div class="btns"><button id="fModel">お手本</button><button id="fPace">ペース</button><button id="fAll">全文で計測</button></div>
   <div class="small" style="margin-top:8px">この素材の進み具合（3回連続クリアした一番速い倍率。🔒は前を3連続クリアすると開く）</div>
   <div class="fChips" id="fChips"></div>
   <div class="small" style="margin-top:8px">詰まりドリル（印をつけた語を含むフレーズを 0.6倍→等速→目標速度）</div>
   <div class="btns"><button id="fStuckRun">▶ 詰まりドリル</button><button id="fStuckClear">印を全部消す</button></div>
   <div class="small" id="fStuckList"></div>
-  <div class="rapCtl"><button id="fPrev">⏮</button><button id="fStop">■</button><button id="fNext">⏭</button></div>
+  <div class="rapCtl fCtl"><button id="fPrev">⏮</button><button id="fTimer" class="fTimer">● タップで計測スタート</button><button id="fNext">⏭</button><button id="fStop" style="display:none">■</button></div>
 </div>
 
 <div class="card" id="voiceCard" style="display:none">
@@ -624,7 +636,7 @@ function renderFast(){const c=chunks[idx];if(!c)return;if(!(mRec&&mRec.state==="
   if(!ws){$("fText").textContent=c.en;return}
   const span=fSpan(ws),syl=ws.reduce((a,w)=>a+sylN(w.w),0),tgt=span/X;
   $("fTgt").textContent=(fAllMode?fAllTarget().toFixed(1):tgt.toFixed(2))+" 秒";
-  $("fTgtSub").textContent=fAllMode?"　全文の目標（"+chunks.length+"チャンク）":"　目標（お手本 "+span.toFixed(2)+"秒・"+syl+"音節 → "+(syl/tgt).toFixed(1)+"音節/秒）";
+  $("fTgtSub").textContent=fAllMode?"　全文の目標（"+chunks.length+"チャンク）":"　お手本 "+span.toFixed(2)+"秒・"+(syl/tgt).toFixed(1)+"音節/秒";
   const ph=(CUE[S.ex]||{})[idx]||[[0,ws.length-1,""]];const kn=(KANA[S.ex]||{})[idx]||{};
   $("fText").innerHTML=ph.map(([a,b],p)=>'<span class="ph"><span class="phw">'+ws.slice(a,b+1).map((x,k)=>{const i=a+k;const st=fStuck.some(s=>s.x===S.ex&&s.c===idx&&s.i===i);
     return '<span id="fw'+i+'" data-i="'+i+'" class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+(st?" stuck":"")+'">'+esc(x.w)+'</span>'}).join("")+'</span>'+(kn[p]?'<span class="phk">⚡ '+esc(kn[p])+'</span>':'')+'</span>').join("")+'<span class="breath">（息）</span>';renderHints(ws);
@@ -760,7 +772,7 @@ function drawLive(){const cv=$("fLive"),g=cv.getContext("2d"),W=cv.width,H=cv.he
     g.fillStyle=css.getPropertyValue("--ink");g.fillText(el2.toFixed(2)+"秒",8,H-12);
     micRAF=requestAnimationFrame(f)})()}
 async function fMicToggle(){if(mRec&&mRec.state==="recording"){mRec.stop();return}
-  fStopAll();unlock();
+  fStopAll();unlock();try{if(!meEl.dataset.u){meEl.dataset.u=1;meEl.src=beepEl.src;meEl.muted=true;const p=meEl.play();if(p)p.then(()=>{meEl.pause();meEl.muted=false}).catch(()=>{meEl.muted=false})}}catch(e){}
   try{if(!micStream)micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
   catch(e){$("fResult").textContent="マイクが使えない。ブラウザの設定でマイクを許可して（タップで計測に切り替えた）";S.fMic=false;fMicUI();return}
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")await ctx.resume();
