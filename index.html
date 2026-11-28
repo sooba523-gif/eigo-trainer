@@ -67,7 +67,7 @@ ol li.cur{color:var(--acc);font-weight:700}
 #fastCard .fText .rw{padding:0 2px;margin:0}
 #fastCard .fText .phk{display:inline;font-size:12px;margin:0 6px 0 2px}
 #fastCard .fTarget{font-size:24px;margin:4px 0 0}
-#fastCard .fLive{height:48px}
+#fastCard .fLive{height:150px}
 #fastCard .btns button{padding:8px 4px;font-size:13px}
 .fCtl{gap:6px;flex-wrap:wrap}
 .fMini{flex:0 0 100%;font-size:16px;line-height:1.4;padding:2px 2px 4px;max-height:9em;overflow-y:auto}
@@ -261,7 +261,7 @@ a[data-x]{color:var(--acc);text-decoration:underline;cursor:pointer;margin-right
   <div class="small" style="margin-top:2px">語をタップ＝「ここで詰まった」の印（もう一度で解除）。印は下の詰まりドリルに集まる</div>
   <div class="seg" id="fMicSeg"><button data-m="1">🎙 録音で計測</button><button data-m="0">タップで計測</button></div>
   <div class="small" style="margin-top:6px">録音のあと自動で流す</div><div class="seg" id="fAfterSeg"><button data-a="me">自分だけ</button><button data-a="mm">自分→本家</button><button data-a="no">流さない</button></div>
-  <canvas id="fLive" class="fLive" width="680" height="120"></canvas>
+  <canvas id="fLive" class="fLive" width="720" height="300"></canvas>
   <div class="fResult" id="fResult">&nbsp;</div>
   <div class="btns" id="fMeRow" style="display:none"><button id="fMe">▶ 自分</button><button id="fBoth">▶ お手本→自分</button><button id="fMeM">▶ 自分→本家</button></div>
   <div class="btns" id="fQuick"><button id="fModel1">▶ 本家（等速）</button><button id="fModelX">▶ 本家（目標の速さ）</button></div>
@@ -673,7 +673,7 @@ function renderFast(){const c=chunks[idx];if(!c)return;if(!(mRec&&mRec.state==="
   try{$("fMini").innerHTML='<div class="mt" id="fMiniTop">'+miniTime(tgt)+'<span class="mn">'+(idx+1)+'/'+chunks.length+'</span><span class="mup">↑本文</span></div><div class="msub" id="fMiniSub">'+miniBest()+Object.values(kn).map(k=>'<span class="mk">⚡'+esc(k)+'</span>').join("")+'</div><div class="mchips">'+ws.map((x,i)=>'<button class="wchip mw'+((x.lv?x.lv>=3:x.cw)?" st":"")+(x.nuc?" nucw":"")+'" data-mi="'+i+'">'+esc(x.w)+'</button>').join("")+'</div>';
     $("fMiniTop").onclick=()=>$("fText").scrollIntoView({behavior:"smooth",block:"center"});$("fMiniSub").onclick=()=>$("fText").scrollIntoView({behavior:"smooth",block:"center"});
     $("fMini").querySelectorAll("[data-mi]").forEach(b=>b.onclick=async()=>{const i=+b.dataset.mi;if(deepCtx&&deepCtx.x===S.ex&&deepCtx.c===idx)return abWord(i);const w=ws[i];unlock();stop();rapStop();await loadSrc(S.ex);for(const rt of [0.6,1]){await playRange(Math.max(0,w.s-0.03),w.e+0.05,rt);await sleep(300)}});
-    paintMini()}catch(e){}
+    paintMini()}catch(e){}drawIdleLane();
   renderHints(ws);try{renderBP()}catch(e){}
   $("fText").querySelectorAll(".rw").forEach(s=>s.onclick=()=>{const i=+s.dataset.i;const k=fStuck.findIndex(z=>z.x===S.ex&&z.c===idx&&z.i===i);
     if(k>=0)fStuck.splice(k,1);else fStuck.push({x:S.ex,c:idx,i});fSave();renderFast()});
@@ -793,18 +793,38 @@ $("vAsk").onclick=async()=>{if(!sampleFn){$("vAskOut").style.display="block";$("
 let micStream=null,mRec=null,mChunks=[],micRAF=0,micSrc=null,micAn=null,fMicT0=0,levels=[];
 function fMicOn(){return S.fMic!==false&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!!window.MediaRecorder}
 function fMicUI(){document.querySelectorAll("#fMicSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.m==="1")===fMicOn()));
-  if(!fTiming&&!(mRec&&mRec.state==="recording"))$("fTimer").textContent=fMicOn()?"🎙 タップで録音スタート":"● タップで計測スタート";$("fLive").style.display=fMicOn()?"block":"none"}
+  if(!fTiming&&!(mRec&&mRec.state==="recording"))$("fTimer").textContent=fMicOn()?"🎙 タップで録音スタート":"● タップで計測スタート";$("fLive").style.display=fMicOn()?"block":"none";drawIdleLane()}
 document.querySelectorAll("#fMicSeg button").forEach(b=>b.onclick=()=>{S.fMic=b.dataset.m==="1";save();fMicUI()});
+function laneModel(){const ws=rapWords();if(!ws||fAllMode)return null;const X=+S.fastX||1.3;const t0=ws[0].s;const bp=(((PACK.BP||{})[S.ex]||{})[idx]||{}).w||[];
+  return ws.map((w,i)=>{const r=bp[i]||[];return {w:w.w,s:(w.s-t0)/X,e:(w.e-t0)/X,db:r[6]!=null?r[6]:-10,p0:r[7],p1:r[8],pm:r[9],st:(w.lv?w.lv>=3:w.cw),nuc:w.nuc,fw:w.lv===1}})}
+function pitchAC(buf,sr){const n=buf.length>>1;let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);if(rms<0.008)return 0;
+  const d=[];for(let i=0;i<buf.length;i+=2)d.push(buf[i]);const s2=sr/2,minL=Math.floor(s2/400),maxL=Math.min(Math.floor(s2/70),d.length-2);const N=d.length-maxL;
+  let e0=0;for(let i=0;i<N;i++)e0+=d[i]*d[i];let best=0,bl=0;
+  for(let L=minL;L<=maxL;L++){let c=0,e1=0;for(let i=0;i<N;i++){c+=d[i]*d[i+L];e1+=d[i+L]*d[i+L]}const v=c/Math.sqrt(e0*e1+1e-12);if(v>best){best=v;bl=L}}
+  return best>0.55?s2/bl:0}
+function drawLane(g,W,H,el2,tgt,live){const css=getComputedStyle(document.documentElement);const C=k=>css.getPropertyValue(k).trim()||"#888";
+  g.clearRect(0,0,W,H);const span=Math.max(tgt*1.35,(el2||0)+0.4);const px=W/span;const top=34,bot=H-34,mid=(top+bot)/2;const Y=st=>Math.max(top,Math.min(bot,mid-st*(bot-top)/20));
+  g.fillStyle=C("--line");g.fillRect(0,H-8,W,8);g.globalAlpha=.35;g.fillRect(0,mid,W,1);g.globalAlpha=1;
+  const M=laneModel();
+  if(M){g.font="17px sans-serif";g.textBaseline="alphabetic";
+    M.forEach(n=>{const x0=n.s*px,x1=Math.max(x0+6,n.e*px);const th=Math.max(5,Math.min(26,6+(n.db+22)*0.9));
+      const y0=Y(n.p0!=null?n.p0:0),y1=Y(n.p1!=null?n.p1:0);const ym=Y(n.pm!=null?n.pm:0);
+      g.strokeStyle=n.nuc?C("--speak"):(n.st?C("--acc"):C("--sub"));g.globalAlpha=n.fw?.35:(n.st?.85:.55);g.lineWidth=th;g.lineCap="round";
+      g.beginPath();g.moveTo(x0+th/2,y0);if(n.pm!=null&&n.pm-Math.max(n.p0||0,n.p1||0)>2)g.lineTo((x0+x1)/2,ym);g.lineTo(x1-th/2,y1);g.stroke();
+      g.globalAlpha=n.fw?.5:1;g.fillStyle=n.nuc?C("--speak"):C("--ink");g.font=(n.st?"bold ":"")+"17px sans-serif";g.fillText(n.w,x0,Math.min(y0,y1,ym)-th/2-5<top-6?top-10:Math.min(y0,y1,ym)-th/2-6);g.globalAlpha=1})}
+  g.fillStyle=C("--speak");g.fillRect(tgt*px-2,0,4,H);g.font="18px sans-serif";g.fillText("目標 "+tgt.toFixed(2)+"秒",Math.min(W-130,tgt*px+6),20);
+  if(live){const L=live.lv,per=live.per,off=live.off||0;if(el2!=null)el2=Math.max(0,el2-off);g.fillStyle=C("--acc");g.globalAlpha=.25;for(let i=0;i<L.length;i++){const h=Math.min(28,L[i]*160);g.fillRect((i*per-off)*px,H-8-h,Math.max(1,per*px),h)}g.globalAlpha=1;
+    const tr=live.tr;const vs=tr.filter(p=>p.f>0).map(p=>p.f).sort((a,b)=>a-b);const med=vs.length?vs[vs.length>>1]:0;
+    if(med){g.fillStyle="#d2543a";for(const p of tr){if(!p.f)continue;const st=12*Math.log2(p.f/med);if(Math.abs(st)>11)continue;const r=Math.max(2.5,Math.min(9,2+p.v*60));g.beginPath();g.arc((p.t-off)*px,Y(st),r,0,7);g.fill()}}
+    if(el2!=null){g.fillStyle=C("--ink");g.fillRect(el2*px-1,0,2,H);g.font="bold 20px sans-serif";g.fillText(el2.toFixed(2)+"秒",6,H-14)}}
+  else{g.fillStyle=C("--sub");g.font="15px sans-serif";g.fillText("線＝本家（高さ＝声の高さ・太さ＝声量）　赤い点＝自分",6,H-14)}}
+function drawIdleLane(){try{if(!fMicOn()||(mRec&&mRec.state==="recording"))return;const L=window.__laneLast;if(L&&L.x===S.ex&&L.c===idx&&L.all===fAllMode)return;
+  const cv=$("fLive");const ws=rapWords();const X=+S.fastX||1.3;const tgt=fAllMode?fAllTarget():fSpan(ws)/X;drawLane(cv.getContext("2d"),cv.width,cv.height,null,tgt,null)}catch(e){}}
 function drawLive(){const cv=$("fLive"),g=cv.getContext("2d"),W=cv.width,H=cv.height;const buf=new Float32Array(micAn.fftSize);
-  const ws=rapWords();const X=+S.fastX||1.3;const tgt=fAllMode?fAllTarget():fSpan(ws)/X;
-  (function f(){micAn.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;levels.push(Math.sqrt(s/buf.length));
-    const el2=(performance.now()-fMicT0)/1000;const css=getComputedStyle(document.documentElement);
-    g.clearRect(0,0,W,H);const span=Math.max(tgt*1.4,el2+0.5);const px=W/span;
-    g.fillStyle=css.getPropertyValue("--line");g.fillRect(0,H-6,W,6);g.fillStyle=css.getPropertyValue("--speak");g.fillRect(tgt*px-2,0,4,H);
-    g.font="20px sans-serif";g.fillText("目標 "+tgt.toFixed(2)+"秒",tgt*px+6,22);
-    const per=el2/levels.length;g.fillStyle=css.getPropertyValue("--acc");
-    for(let i=0;i<levels.length;i++){const h=Math.min(H-8,levels[i]*H*6);g.fillRect(i*per*px,(H-6-h)/2+0,Math.max(1,per*px),h)}
-    g.fillStyle=css.getPropertyValue("--ink");g.fillText(el2.toFixed(2)+"秒",8,H-12);
+  const ws=rapWords();const X=+S.fastX||1.3;const tgt=fAllMode?fAllTarget():fSpan(ws)/X;const tr=window.__trace=[];window.__laneLast={x:S.ex,c:idx,all:fAllMode};let onset=null,hot=0;
+  (function f(){micAn.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;const lv=Math.sqrt(s/buf.length);levels.push(lv);
+    const el2=(performance.now()-fMicT0)/1000;tr.push({t:el2,f:pitchAC(buf,ctx.sampleRate),v:lv});if(onset==null){hot=lv>0.02?hot+1:0;if(hot>=2)onset=Math.max(0,el2-0.06)}
+    drawLane(g,W,H,el2,tgt,{lv:levels,per:el2/levels.length,tr,off:onset==null?el2:onset});
     micRAF=requestAnimationFrame(f)})()}
 function silentUrl(){if(window.__silent)return window.__silent;const sr=8000,n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
@@ -815,7 +835,7 @@ async function fMicToggle(){if(mRec&&mRec.state==="recording"){unlockMe();mRec.s
   try{if(!micStream)micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
   catch(e){$("fResult").textContent="マイクが使えない。ブラウザの設定でマイクを許可して（タップで計測に切り替えた）";S.fMic=false;fMicUI();return}
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")await ctx.resume();
-  micSrc=ctx.createMediaStreamSource(micStream);micAn=ctx.createAnalyser();micAn.fftSize=1024;micSrc.connect(micAn);levels=[];
+  micSrc=ctx.createMediaStreamSource(micStream);micAn=ctx.createAnalyser();micAn.fftSize=2048;micSrc.connect(micAn);levels=[];window.__trace=[];
   mChunks=[];mRec=new MediaRecorder(micStream);mRec.ondataavailable=e=>{if(e.data&&e.data.size)mChunks.push(e.data)};
   mRec.onstop=async()=>{cancelAnimationFrame(micRAF);try{micSrc.disconnect()}catch(e){}try{micStream.getTracks().forEach(k=>k.stop())}catch(e){}micStream=null;try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}$("fTimer").classList.remove("live");$("fTimer").textContent="🎙 もう一回（録音）";
     try{const blob=new Blob(mChunks,{type:mRec.mimeType||"audio/mp4"});const ab=await blob.arrayBuffer();const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));
@@ -1038,7 +1058,7 @@ document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",(
 bgUI();syncUI();selectEx(S.ex);renderIndex();renderMenu();
 
 }
-const APPV="2026-11-28g";
+const APPV="2026-11-28h";
 async function checkUpdate(){try{const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const s=await r.text();const m=s.match(/const APPV="([^"]+)"/);
   if(m&&m[1]!==APPV){const d=document.createElement("div");d.id="updBar";d.textContent="🔄 新しい版があります（タップで更新）";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#2e7d5b;color:#fff;text-align:center;padding:12px;font-weight:700";
     d.onclick=()=>location.replace(location.pathname+"?v="+Date.now());document.body.appendChild(d)}}catch(e){}}
