@@ -70,8 +70,8 @@ ol li.cur{color:var(--acc);font-weight:700}
 #fastCard .fLive{height:48px}
 #fastCard .btns button{padding:8px 4px;font-size:13px}
 .fCtl{gap:6px;flex-wrap:wrap}
-.fMini{flex:0 0 100%;font-size:16px;line-height:1.45;padding:2px 2px 4px;max-height:4.6em;overflow:hidden;cursor:pointer}
-.fMini .rw{margin-right:5px}.fMini .e3,.fMini .cw{font-weight:800}.fMini .e1,.fMini .fw{opacity:.5;font-size:14px}.fMini .nuc{color:var(--speak);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}.fMini .mt{font-size:12px;color:var(--sub);margin-right:6px}.fMini .mk{font-size:12px;color:var(--think);margin-left:4px}
+.fMini{flex:0 0 100%;font-size:16px;line-height:1.4;padding:2px 2px 4px;max-height:9em;overflow-y:auto}
+.fMini .mchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.fMini .wchip{flex:none;width:auto;min-width:0;margin:0;font-size:15px;padding:5px 8px;border:1px solid var(--line)}.fMini .wchip:not(.ok):not(.mid):not(.bad){background:var(--card)}.fMini .wchip.nucw{border:2px solid var(--speak)}.fMini .mup{float:right;color:var(--acc)}.fMini .rw{margin-right:5px}.fMini .e3,.fMini .cw{font-weight:800}.fMini .e1,.fMini .fw{opacity:.5;font-size:14px}.fMini .nuc{color:var(--speak);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}.fMini .mt{font-size:12px;color:var(--sub);margin-right:6px}.fMini .mk{font-size:12px;color:var(--think);margin-left:4px}
 .fCtl #fPrev,.fCtl #fNext{flex:0 0 56px}
 .fCtl .fTimer{flex:1;margin:0;padding:14px 4px;font-size:16px;width:auto}
 .fHintWrap{margin:6px 0}
@@ -669,8 +669,10 @@ function renderFast(){const c=chunks[idx];if(!c)return;if(!(mRec&&mRec.state==="
   const ph=(CUE[S.ex]||{})[idx]||[[0,ws.length-1,""]];const kn=(KANA[S.ex]||{})[idx]||{};
   $("fText").innerHTML=ph.map(([a,b],p)=>'<span class="ph"><span class="phw">'+ws.slice(a,b+1).map((x,k)=>{const i=a+k;const st=fStuck.some(s=>s.x===S.ex&&s.c===idx&&s.i===i);
     return '<span id="fw'+i+'" data-i="'+i+'" class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+(st?" stuck":"")+'">'+esc(x.w)+'</span>'}).join("")+'</span>'+(kn[p]?'<span class="phk">⚡ '+esc(kn[p])+'</span>':'')+'</span>').join("")+'<span class="breath">（息）</span>';
-  try{$("fMini").innerHTML='<span class="mt">'+(idx+1)+'/'+chunks.length+'・目標 '+(fAllMode?fAllTarget().toFixed(1):tgt.toFixed(2))+'秒</span>'+ws.map(x=>'<span class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+'">'+esc(x.w)+'</span>').join("")+Object.values(kn).map(k=>'<span class="mk">⚡'+esc(k)+'</span>').join("");
-    $("fMini").onclick=()=>$("fText").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}
+  try{$("fMini").innerHTML='<div class="mt" id="fMiniTop">'+(idx+1)+'/'+chunks.length+'・目標 '+(fAllMode?fAllTarget().toFixed(1):tgt.toFixed(2))+'秒'+Object.values(kn).map(k=>'<span class="mk">⚡'+esc(k)+'</span>').join("")+'<span class="mup">↑本文</span></div><div class="mchips">'+ws.map((x,i)=>'<button class="wchip mw'+((x.lv?x.lv>=3:x.cw)?" st":"")+(x.nuc?" nucw":"")+'" data-mi="'+i+'">'+esc(x.w)+'</button>').join("")+'</div>';
+    $("fMiniTop").onclick=()=>$("fText").scrollIntoView({behavior:"smooth",block:"center"});
+    $("fMini").querySelectorAll("[data-mi]").forEach(b=>b.onclick=async()=>{const i=+b.dataset.mi;if(deepCtx&&deepCtx.x===S.ex&&deepCtx.c===idx)return abWord(i);const w=ws[i];unlock();stop();rapStop();await loadSrc(S.ex);for(const rt of [0.6,1]){await playRange(Math.max(0,w.s-0.03),w.e+0.05,rt);await sleep(300)}});
+    paintMini()}catch(e){}
   renderHints(ws);try{renderBP()}catch(e){}
   $("fText").querySelectorAll(".rw").forEach(s=>s.onclick=()=>{const i=+s.dataset.i;const k=fStuck.findIndex(z=>z.x===S.ex&&z.c===idx&&z.i===i);
     if(k>=0)fStuck.splice(k,1);else fStuck.push({x:S.ex,c:idx,i});fSave();renderFast()});
@@ -873,13 +875,14 @@ function deepCompare(MX,UX,ws,t0){if(!ws||!ws.length)return;const FM=feats(MX),F
       if(b[11]&&b[11]>0.15&&mn>-22)iss.push({r:rows[i],s:0.5,k:"間がない",cause:"本家は "+esc(rows[i].w)+" の後に "+b[11].toFixed(2)+"秒 の間を取っている",fix:"<b>"+esc(rows[i].w)+"</b> の後で一瞬止める。次の語が目立つ"})}}
   iss.sort((a,b)=>b.s-a.s);window.__deepTop=iss[0]||null;const top=[];const seen=new Set();for(const x of iss){if(seen.has(x.r.i))continue;seen.add(x.r.i);top.push(x);if(top.length>=3)break}
   const sev=r=>{let s=0;iss.filter(x=>x.r.i===r.i).forEach(x=>s=Math.max(s,x.s));return s};
-  deepCtx={rows,ux:UX};
+  deepCtx={rows,ux:UX,x:S.ex,c:idx,cls:rows.map(r=>{const s=sev(r);return s>1.2?"bad":s>0.4?"mid":"ok"})};try{paintMini()}catch(e){}
   const strip=rows.map(r=>{const s=sev(r);return '<button class="wchip '+(s>1.2?"bad":s>0.4?"mid":"ok")+(r.strong?" st":"")+'" data-wi="'+r.i+'">'+esc(r.w)+'</button>'}).join("");
   const tbl='<table class="dtbl"><tr><th>語</th><th>長さ</th><th>声量</th><th>高さ</th><th>音色</th></tr>'+rows.map(r=>'<tr><td>'+(r.strong?"<b>":"")+esc(r.w)+(r.strong?"</b>":"")+'</td><td class="'+(r.dn>1.5||r.dn<0.6?"ngc":"")+'">'+r.dn.toFixed(2)+'×</td><td class="'+(Math.abs(r.dL)>4?"ngc":"")+'">'+(r.dL>=0?"+":"")+r.dL.toFixed(1)+'</td><td class="'+(Math.abs(r.dH)>2?"ngc":"")+'">'+(r.dH>=0?"+":"")+r.dH.toFixed(1)+'</td><td class="'+(r.timbre>1.6?"ngc":"")+'">'+r.timbre.toFixed(1)+'</td></tr>').join("")+'</table>';
   $("fDeep").innerHTML='<div class="deep"><div class="small"><b>本家との1語ずつ比較</b>（語をタップ＝本家→自分の順でその語だけ再生）</div><div class="wstrip">'+strip+'</div>'+
     (top.length?'<div class="small" style="margin-top:6px"><b>直すところ（差が大きい順）</b></div>'+top.map((x,n)=>'<div class="issue"><span class="kind">'+x.k+'</span> <b>'+esc(x.r.w)+'</b>　<button class="ab" data-wi="'+x.r.i+'">▶ 聞き比べ</button><div class="why">原因：'+x.cause+'</div><div>直し方：'+x.fix+'</div></div>').join(""):'<div class="okc" style="margin-top:6px">目立つ差なし。目標の速さを上げよう</div>')+
     '<details class="fHintWrap"><summary>数値の表（長さは全体の速さで補正した本家比、声量・高さは本家との差、音色は平均の何倍ずれているか）</summary>'+tbl+'</details></div>';
   $("fDeep").querySelectorAll("[data-wi]").forEach(b=>b.onclick=()=>abWord(+b.dataset.wi))}
+function paintMini(){const bs=document.querySelectorAll('#fMini [data-mi]');const on=deepCtx&&deepCtx.x===S.ex&&deepCtx.c===idx;bs.forEach((b,i)=>{b.classList.remove('ok','mid','bad');if(on&&deepCtx.cls[i])b.classList.add(deepCtx.cls[i])})}
 async function abWord(i){if(!deepCtx)return;const r=deepCtx.rows[i];unlock();stop();rapStop();await loadSrc(S.ex);await playRange(Math.max(0,r.ms-0.03),r.me+0.05,1);await sleep(250);
   const x=deepCtx.ux.slice(Math.max(0,Math.floor((r.us-0.03)*16000)),Math.floor((r.ue+0.05)*16000));const b=ctx.createBuffer(1,Math.max(1,x.length),16000);b.getChannelData(0).set(x);
   try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}const u=URL.createObjectURL(encodeWav(b));meEl.src=u;meEl.muted=false;meEl.play().catch(()=>{});setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){};if(meUrl)meEl.src=meUrl},4000)}
@@ -1024,7 +1027,7 @@ document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",(
 bgUI();syncUI();selectEx(S.ex);renderIndex();renderMenu();
 
 }
-const APPV="2026-11-28d";
+const APPV="2026-11-28e";
 async function checkUpdate(){try{const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const s=await r.text();const m=s.match(/const APPV="([^"]+)"/);
   if(m&&m[1]!==APPV){const d=document.createElement("div");d.id="updBar";d.textContent="🔄 新しい版があります（タップで更新）";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#2e7d5b;color:#fff;text-align:center;padding:12px;font-weight:700";
     d.onclick=()=>location.replace(location.pathname+"?v="+Date.now());document.body.appendChild(d)}}catch(e){}}
