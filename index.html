@@ -1244,11 +1244,13 @@ $("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;stop();if(!c
 function exUI(){document.querySelectorAll("#exSel button,#exSel2 button,#exGroups button").forEach(b=>b.classList.toggle("on",b.dataset.x===S.ex));try{$("fExSel").value=S.ex}catch(e){}}
 function selectEx(n){if(typeof bgRunning!=="undefined"&&bgRunning)stopBg();stop();setTimeout(renderHot,0);S.ex=n;save();chunks=DATA[n];idx=0;$("src").textContent=LBL(n);exUI();renderList();phaseUI("準備OK","var(--ink)","▶で開始");$("prog").style.width="0";$("left").textContent=""}
 const GROUP=PACK.GROUP||{};const gBox={};
-Object.keys(DATA).forEach(n=>{const b=document.createElement("button");b.textContent=LABEL[n]||n;b.dataset.x=n;b.onclick=()=>selectEx(n);const g=GROUP[n];
-  if(g){if(!gBox[g]){const h=document.createElement("div");h.className="small";h.style.marginTop="10px";h.textContent=g;const d=document.createElement("div");d.className="exgrid2";$("exGroups").append(h,d);gBox[g]=d}gBox[g].appendChild(b)}
+const kiso=g=>g&&g.indexOf("基礎英文")===0;const shortLbl=n=>/^P/.test(n)?n.slice(1).replace(/^0+/,""):n;
+Object.keys(DATA).forEach(n=>{const b=document.createElement("button");const g=GROUP[n];b.textContent=kiso(g)?shortLbl(n):(LABEL[n]||n);b.dataset.x=n;b.onclick=()=>selectEx(n);
+  if(g&&/例題/.test(g)&&kiso(g)){$("exSel").appendChild(b);return}
+  if(g){if(!gBox[g]){const h=document.createElement("div");h.className="small";h.style.marginTop="10px";h.textContent=g;const d=document.createElement("div");d.className=kiso(g)?"exgrid":"exgrid2";$("exGroups").append(h,d);gBox[g]=d}gBox[g].appendChild(b)}
   else (LABEL[n]?$("exSel2"):$("exSel")).appendChild(b)});
 $("addPackBtn").onclick=repack;
-(function(){const sel=$("fExSel");const groups={};Object.keys(DATA).forEach(n=>{const g=GROUP[n]||(LABEL[n]?"ネイティブ素材":"基礎英文（例題）");(groups[g]=groups[g]||[]).push(n)});
+(function(){const sel=$("fExSel");const groups={};Object.keys(DATA).forEach(n=>{let g=GROUP[n]||(LABEL[n]?"ネイティブ素材":"基礎英文（例題）");if(/^基礎英文（例題/.test(g))g="基礎英文（例題）";(groups[g]=groups[g]||[]).push(n)});
   sel.innerHTML=Object.keys(groups).map(g=>'<optgroup label="'+esc(g)+'">'+groups[g].map(n=>'<option value="'+esc(n)+'">'+esc(LABEL[n]||("例題"+n))+'</option>').join("")+'</optgroup>').join("");
   sel.onchange=()=>selectEx(sel.value)})();
 if(!DATA[S.ex])S.ex="11";
@@ -1257,7 +1259,7 @@ document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",(
 bgUI();syncUI();selectEx(S.ex);renderIndex();renderMenu();
 
 }
-const APPV="2026-11-30b";
+const APPV="2026-11-30c";
 async function checkUpdate(){try{const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const s=await r.text();const m=s.match(/const APPV="([^"]+)"/);
   if(m&&m[1]!==APPV){const d=document.createElement("div");d.id="updBar";d.textContent="🔄 新しい版があります（タップで更新）";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#2e7d5b;color:#fff;text-align:center;padding:12px;font-weight:700";
     d.onclick=()=>location.replace(location.pathname+"?v="+Date.now());document.body.appendChild(d)}}catch(e){}}
