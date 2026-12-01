@@ -56,6 +56,9 @@ ol li.cur{color:var(--acc);font-weight:700}
 .qa{border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0}.qa .a{display:none;margin-top:6px;color:var(--speak);font-weight:700}.qa.open .a{display:block}
 .relRow{display:flex;flex-wrap:wrap;gap:6px}.relRow button{width:auto;flex:none;padding:6px 10px;font-size:14px}
 .thItem{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;cursor:pointer}.thItem b{font-size:16px}
+.bgSec{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:8px 0}.bgSec>summary{font-weight:700;font-size:15.5px;padding:6px 0;cursor:pointer}
+.tl{border-left:3px solid var(--acc);padding-left:10px;margin:6px 0}.tlI{margin:8px 0;font-size:15px;line-height:1.65}.tlI b{color:var(--acc)}
+.cp{border-bottom:1px solid var(--line);padding:7px 0;font-size:15px;line-height:1.65}.cp:last-child{border:none}
 .qzBig{font-size:18px;line-height:1.6;margin:10px 0;font-weight:700}.qzBtns{display:flex;gap:8px;margin-top:10px}
 .fExRow{display:flex;align-items:center;gap:8px;margin:6px 0}.fExRow select{flex:1;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .calRow{display:flex;align-items:center;gap:8px;margin-top:6px}.calRow button{flex:none;width:auto;padding:8px 12px}
@@ -1026,24 +1029,34 @@ function bgRender(){document.querySelectorAll("#bgTabs button").forEach(b=>b.cla
       Object.keys(TH).map(t=>{const n=Object.keys(CA).filter(k=>CA[k].t.includes(t)).length;return '<div class="thItem" data-t="'+t+'"><b>'+esc(TH[t].name)+'</b>　<span class="small">'+n+'題</span><div class="small">'+esc(TH[t].core.slice(0,60))+'…</div></div>'}).join("");
       B.querySelectorAll("[data-t]").forEach(e=>e.onclick=()=>{BGV.theme=e.dataset.t;bgRender()});return}
     const T=TH[th];const ks=Object.keys(CA).filter(k=>CA[k].t.includes(th));
-    B.innerHTML='<button class="tchip" id="bgBack">← テーマ一覧</button><h2>'+esc(T.name)+'</h2><p>'+esc(T.core)+'</p>'+
-      '<h3>対立の型</h3><div class="vsBox"><div>'+esc(T.vs[0])+'</div><div>'+esc(T.vs[1])+'</div></div>'+
-      '<h3>現代文ではこう出る</h3><p>'+esc(T.kokugo)+'</p><h3>英語ではこう出る</h3><p>'+esc(T.eigo)+'</p>'+
-      '<h3>キーワード</h3><table class="kwT">'+T.kw.map(r=>'<tr><td><b>'+esc(r[0])+'</b></td><td>'+esc(r[1])+'</td><td class="small">'+esc(r[2]||"")+'</td></tr>').join("")+'</table>'+
-      '<h3>このテーマの素材（'+ks.length+'）</h3>'+ks.map(k=>'<div class="thItem" data-k="'+esc(k)+'"><b>'+esc(bgLbl(k))+'</b><div class="small">'+esc(CA[k].one)+'</div></div>').join("")+
+    const sec=(h,body,open)=>'<details class="bgSec"'+(open?' open':'')+'><summary>'+h+'</summary>'+body+'</details>';
+    const ul=a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
+    let H='<button class="tchip" id="bgBack">← テーマ一覧</button><h2>'+esc(T.name)+'</h2><p>'+esc(T.core)+'</p>'+
+      '<h3>対立の型</h3><div class="vsBox"><div>'+esc(T.vs[0])+'</div><div>'+esc(T.vs[1])+'</div></div>';
+    if(T.hist)H+=sec("📜 この議論の系譜",'<div class="tl">'+T.hist.map(r=>'<div class="tlI"><b>'+esc(r[0])+'</b><div>'+esc(r[1])+'</div></div>').join("")+'</div>',true);
+    if(T.concepts)H+=sec("🧩 関連概念（"+T.concepts.length+"）",'<div class="cpL">'+T.concepts.map(r=>'<div class="cp"><b>'+esc(r[0])+'</b> <span class="small">'+esc(r[1])+'</span><div>'+esc(r[2])+'</div></div>').join("")+'</div>',true);
+    if(T.moves)H+=sec("🔭 論の展開と先読み",ul(T.moves),true);
+    if(T.todai)H+=sec("🎯 東大でどう効くか",ul(T.todai),true);
+    H+=sec("📝 現代文・英語での出方",'<p><b>現代文</b>　'+esc(T.kokugo)+'</p><p><b>英語</b>　'+esc(T.eigo)+'</p>',false);
+    if(T.essay)H+=sec("✍️ 論述・自由英作文で使える論点",ul(T.essay),false);
+    H+=sec("🔑 キーワード",'<table class="kwT">'+T.kw.map(r=>'<tr><td><b>'+esc(r[0])+'</b></td><td>'+esc(r[1])+'</td><td class="small">'+esc(r[2]||"")+'</td></tr>').join("")+'</table>',false);
+    if(T.tq)H+=sec("❓ テーマの確認問題（タップで答え）",T.tq.map(q=>'<div class="qa"><div>Q. '+esc(q[0])+'</div><div class="a">A. '+esc(q[1])+'</div></div>').join(""),false);
+    if(T.books)H+=sec("📚 もっと深く（読む本）",ul(T.books),false);
+    H+='<h3>このテーマの素材（'+ks.length+'）</h3>'+ks.map(k=>'<div class="thItem" data-k="'+esc(k)+'"><b>'+esc(bgLbl(k))+'</b><div class="small">'+esc(CA[k].one)+'</div></div>').join("")+
       '<div style="margin-top:10px"><button id="bgThQuiz">このテーマで確認テスト</button></div>';
+    B.innerHTML=H;B.querySelectorAll(".qa").forEach(e=>e.onclick=()=>e.classList.toggle("open"));
     $("bgBack").onclick=()=>{BGV.theme=null;bgRender()};$("bgThQuiz").onclick=()=>{BGV.view="quiz";BGV.qz=null;BGV.qTheme=th;bgRender()};
     B.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>{BGV.view="card";BGV.key=e.dataset.k;bgRender()});return}
-  if(BGV.view==="quiz"){if(!BGV.qz){let pool=[];Object.keys(CA).forEach(k=>{if(BGV.qTheme&&!CA[k].t.includes(BGV.qTheme))return;CA[k].q.forEach((q,i)=>pool.push([k,i]))});
-      const W=S.bgWrong||{};pool.sort(()=>Math.random()-0.5);pool.sort((a,b)=>(W[b[0]+":"+b[1]]||0)-(W[a[0]+":"+a[1]]||0));BGV.qz={list:pool.slice(0,10),i:0,ok:0,show:false}}
+  if(BGV.view==="quiz"){if(!BGV.qz){let pool=[];Object.keys(CA).forEach(k=>{if(BGV.qTheme&&!CA[k].t.includes(BGV.qTheme))return;CA[k].q.forEach((q,i)=>pool.push([k,i]))});Object.keys(TH).forEach(t=>{if(BGV.qTheme&&t!==BGV.qTheme)return;(TH[t].tq||[]).forEach((q,i)=>pool.push(["T:"+t,i]))});
+      const W=S.bgWrong||{};for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}pool.sort((a,b)=>(W[b[0]+":"+b[1]]||0)-(W[a[0]+":"+a[1]]||0));BGV.qz={list:pool.slice(0,10),i:0,ok:0,show:false}}
     const Q=BGV.qz;if(Q.i>=Q.list.length){B.innerHTML='<h2>おわり</h2><p class="qzBig">'+Q.ok+' / '+Q.list.length+' 覚えていた</p><p class="small">忘れていた問題は次回の確認テストで先に出る。</p><button id="qzAgain">もう一回（10問）</button>'+(BGV.qTheme?'<button id="qzAll" style="margin-top:8px">全テーマから出す</button>':'');
       $("qzAgain").onclick=()=>{BGV.qz=null;bgRender()};if($("qzAll"))$("qzAll").onclick=()=>{BGV.qTheme=null;BGV.qz=null;bgRender()};return}
-    const [k,i]=Q.list[Q.i];const c=CA[k];
-    B.innerHTML='<div class="small">'+(BGV.qTheme?esc(TH[BGV.qTheme].name)+'　':'')+(Q.i+1)+' / '+Q.list.length+'　｜　'+esc(bgLbl(k))+'</div><div class="qzBig">Q. '+esc(c.q[i][0])+'</div>'+
+    const [k,i]=Q.list[Q.i];const isT=k.indexOf("T:")===0;const c=isT?{q:TH[k.slice(2)].tq}:CA[k];
+    B.innerHTML='<div class="small">'+(BGV.qTheme?esc(TH[BGV.qTheme].name)+'　':'')+(Q.i+1)+' / '+Q.list.length+'　｜　'+esc(isT?("テーマ："+TH[k.slice(2)].name):bgLbl(k))+'</div><div class="qzBig">Q. '+esc(c.q[i][0])+'</div>'+
       (Q.show?'<div class="qa open"><div class="a">A. '+esc(c.q[i][1])+'</div></div><div class="qzBtns"><button id="qzNo">忘れてた</button><button id="qzYes">覚えてた</button></div><button class="tchip" id="qzCard" style="margin-top:10px">この素材の背景カードを見る</button>':'<p class="small">頭の中で答えてからタップ</p><button id="qzShow">答えを見る</button>');
     if($("qzShow"))$("qzShow").onclick=()=>{Q.show=true;bgRender()};
     const mk=ok=>{S.bgWrong=S.bgWrong||{};const id=k+":"+i;if(ok){Q.ok++;delete S.bgWrong[id]}else S.bgWrong[id]=(S.bgWrong[id]||0)+1;save();Q.i++;Q.show=false;bgRender()};
-    if($("qzYes")){$("qzYes").onclick=()=>mk(true);$("qzNo").onclick=()=>mk(false);$("qzCard").onclick=()=>{BGV.view="card";BGV.key=k;bgRender()}}}}
+    if($("qzYes")){$("qzYes").onclick=()=>mk(true);$("qzNo").onclick=()=>mk(false);$("qzCard").onclick=()=>{if(isT){BGV.view="map";BGV.theme=k.slice(2)}else{BGV.view="card";BGV.key=k}bgRender()}}}}
 $("bgBtn").onclick=()=>bgOpen("card");$("bgClose").onclick=bgCloseFn;
 document.querySelectorAll("#bgTabs button").forEach(b=>b.onclick=()=>{BGV.view=b.dataset.v;if(b.dataset.v==="card")BGV.key=BGV.key||S.ex;if(b.dataset.v==="quiz"){BGV.qz=null}bgRender()});
 function fAfterUI(){document.querySelectorAll("#fAfterSeg button").forEach(b=>b.classList.toggle("on",b.dataset.a===(S.fAfter||"me")))}
@@ -1259,7 +1272,7 @@ document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",(
 bgUI();syncUI();selectEx(S.ex);renderIndex();renderMenu();
 
 }
-const APPV="2026-11-30c";
+const APPV="2026-12-01a";
 async function checkUpdate(){try{const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const s=await r.text();const m=s.match(/const APPV="([^"]+)"/);
   if(m&&m[1]!==APPV){const d=document.createElement("div");d.id="updBar";d.textContent="🔄 新しい版があります（タップで更新）";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#2e7d5b;color:#fff;text-align:center;padding:12px;font-weight:700";
     d.onclick=()=>location.replace(location.pathname+"?v="+Date.now());document.body.appendChild(d)}}catch(e){}}
