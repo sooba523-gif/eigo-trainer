@@ -41,6 +41,14 @@ ol{padding-left:22px;margin:6px 0}
 ol li{font-size:14px;margin:4px 0;cursor:pointer}
 ol li.cur{color:var(--acc);font-weight:700}
 .hide{display:none}
+.wkRow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0}.wkRow .wl{font-size:12px;color:var(--sub);width:100%}
+.wkc{width:auto;flex:none;padding:5px 9px;font-size:14px;border:1px dashed var(--line);background:transparent;border-radius:14px}
+.wkc.on{border:1.5px solid #c0392b;background:#fbeaea;color:#a12b20}
+.wkHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.wkBig{font-size:22px;font-weight:800;margin:10px 0 4px;line-height:1.4}.wkCtx{font-size:15px;line-height:1.6;margin:4px 0}.wkCtx b{color:#a12b20;text-decoration:underline}
+.wkQ{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}.wkBtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wkBtns button{flex:1 1 30%}
+.wkItem{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}.wkItem .t{flex:1}.wkItem button{width:auto;flex:none;padding:5px 8px}
+.wkLv{font-size:11px;color:var(--sub)}
 .bgBtn{flex:none;width:auto;padding:8px 10px}
 .bgOv{position:fixed;inset:0;z-index:90;background:var(--bg,#f6f5f1);display:flex;flex-direction:column}
 .bgHead{display:flex;gap:6px;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;border-bottom:1px solid var(--line)}
@@ -213,6 +221,7 @@ main>.card.rDrag{opacity:.85;border-color:var(--acc);box-shadow:0 4px 14px rgba(
   <div class="seg" id="fastSeg"><button data-x="1.3">1.3</button><button data-x="1.6">1.6</button><button data-x="2">2.0</button><button data-x="2.5">2.5</button></div>
   <div class="fTarget"><span id="fTgt">-</span><span class="small" id="fTgtSub"></span></div>
   <div class="rapText fText" id="fText"></div>
+  <div class="wkRow" id="fWeak"></div>
   <details class="fHintWrap" id="bpWrap" open><summary>🔬 本家の設計図（実測）</summary><div id="bpBox" class="bpBox"></div></details>
   <details class="fHintWrap"><summary>💡 速く言うヒント（タップで開く）</summary><div class="fHints" id="fHints"></div></details>
   <div class="small" style="margin-top:2px">語をタップ＝「ここで詰まった」の印（もう一度で解除）。印は下の詰まりドリルに集まる</div>
@@ -234,6 +243,12 @@ main>.card.rDrag{opacity:.85;border-color:var(--acc);box-shadow:0 4px 14px rgba(
   <div class="rapCtl fCtl"><div id="fMini" class="fMini"></div><button id="fPrev">⏮</button><button id="fTimer" class="fTimer">● タップで計測スタート</button><button id="fNext">⏭</button><button id="fStop" style="display:none">■</button></div>
 </div>
 
+<div class="card" id="weakCard">
+  <div class="wkHead"><b>👂 聞き取り弱点ドリル</b><span class="small" id="wkStat"></span></div>
+  <div class="small">各素材の「👂」で、聞き取れなかったフレーズだけを登録→ここで集中的に反復。○を重ねると間隔が延び、5回で卒業</div>
+  <div class="btns"><button id="wkStart" class="primary">▶ 復習（1問ずつ）</button><button id="wkFlow">🎧 流し聞き</button><button id="wkListBtn">一覧</button></div>
+  <div id="wkStage"></div>
+</div>
 <div class="card" id="menuCard">
   <div class="small">今日のメニュー（1素材・約50分）　<span id="menuDate"></span></div>
   <div id="menuList"></div>
@@ -300,6 +315,7 @@ main>.card.rDrag{opacity:.85;border-color:var(--acc);box-shadow:0 4px 14px rgba(
   <div class="msg" id="rapMsg"></div>
   <div id="prosBox" class="prosBox"></div>
   <div class="rapText" id="rapText"></div>
+  <div class="wkRow" id="rapWeak"></div>
   <div class="cueBox" id="cueBox"></div>
   <div class="holdBox" id="holdBox"></div>
   <label class="row">速さ<b id="vRapRate"></b></label>
@@ -522,7 +538,7 @@ function showAns(c){const a=$("answer");if(S.ans==="off"){a.innerHTML='<span cla
     return '<div class="gi"><b>'+tag+'</b>　'+note+(others.length?'<div class="oth">ほかに：'+others.map(o=>'<a data-x="'+o[0]+'" data-i="'+o[1]+'">'+LBL(o[0])+'-'+(o[1]+1)+'</a>').join(' ')+'</div>':'')+'</div>'}).join('')+'</div>'}
   const hs=(HOT[S.ex]||{})[String(idx)]||[];
   if(S.hot&&hs.length){h+='<div class="hot"><div class="hh">音のメモ（速い所をカタカナで無理矢理書くと）</div>'+hs.map((x,j)=>'<div class="hi"><span class="kind">'+x.t+'</span> <b>'+x.p+'</b><div class="kana">'+x.k+'</div><div class="why">'+x.w+'</div><button class="hb" data-hx="'+S.ex+'" data-hc="'+idx+'" data-hj="'+j+'">▶ 0.5→0.75→等速</button></div>').join('')+'</div>'}
-  a.innerHTML=h;bindJumps(a);bindHot(a)}
+  h+='<div class="wkRow" id="ansWeak"></div>';a.innerHTML=h;bindJumps(a);bindHot(a);try{wkRender($("ansWeak"),S.ex,idx)}catch(e){}}
 const FW=new Set(["a", "an", "the", "and", "or", "but", "nor", "so", "if", "as", "than", "that", "this", "these", "those", "which", "who", "whom", "whose", "what", "when", "while", "to", "of", "in", "on", "at", "by", "for", "from", "with", "into", "over", "about", "through", "along", "up", "out", "is", "are", "was", "were", "be", "been", "being", "am", "have", "has", "had", "do", "does", "did", "can", "could", "will", "would", "shall", "should", "may", "might", "must", "it", "its", "they", "them", "their", "he", "him", "his", "she", "her", "we", "us", "our", "you", "your", "i", "me", "my", "there", "here", "gonna", "like"]);
 function rhythm(s){return s.split(/(\s+)/).map(w=>{const k=w.toLowerCase().replace(/[^a-z']/g,"").replace(/'.*$/,"");if(!k)return w;return FW.has(k)?'<span class="fw">'+w+'</span>':'<span class="cw">'+w+'</span>'}).join("")}
 async function loadSrc(x){const keep=S.ex;S.ex=x;const u=await curUrl();S.ex=keep;
@@ -567,7 +583,7 @@ function renderRap(){const c=chunks[idx];if(!c)return;$("rapPos").textContent=LB
   const ph=(CUE[S.ex]||{})[idx];curPh=-1;
   if(ws&&ph){$("rapText").innerHTML=ph.map(([a,b,cue],p)=>'<span class="ph" id="ph'+p+'"><span class="phw">'+ws.slice(a,b+1).map((x,k)=>{const i=a+k;return '<span id="rw'+i+'" class="rw '+(x.lv?("e"+x.lv):(x.cw?"cw":"fw"))+(x.nuc?" nuc":"")+'">'+x.w+'</span>'}).join("")+'</span><span class="phc'+(S.rapLv>1?" hidec":"")+'">'+cue+'</span>'+(((KANA[S.ex]||{})[idx]||{})[p]?'<span class="phk">⚡ '+KANA[S.ex][idx][p]+'</span>':'')+'</span>').join("")}
   else $("rapText").innerHTML=ws?ws.map((x,i)=>'<span id="rw'+i+'" class="rw '+(x.cw?"cw":"fw")+(x.nuc?" nuc":"")+'">'+x.w+'</span>').join(""):c.en;
-  renderPros(ws);
+  renderPros(ws);try{wkRender($("rapWeak"),S.ex,idx)}catch(e){}
   $("cueBox").textContent="";$("holdBox").innerHTML='<span class="small">チャンクの最後に「持っておくもの」がここに出る</span>';
   document.querySelectorAll("#rapLvSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.l===S.rapLv));
   $("rapLvNote").textContent=["","各フレーズの想起を見ながら、音と意味を結ぶ。読み終えたフレーズは薄くなる＝頭から手放す","想起を隠す。フレーズの瞬間に0.5秒だけ答えが出る。それより先に浮かんでいたら合格","答えは0.15秒だけ。ほぼ答え合わせなしで、自分の想起だけで進む","答えは出ない。最後に「持っておくもの」だけを確認する"][S.rapLv];
@@ -756,7 +772,7 @@ function renderFast(){const c=chunks[idx];if(!c)return;if(!(mRec&&mRec.state==="
   try{$("fMini").innerHTML='<div class="mt" id="fMiniTop">'+miniTime(tgt)+'<span class="mn">'+(idx+1)+'/'+chunks.length+'</span><span class="mup">↑本文</span></div><div class="msub" id="fMiniSub">'+miniBest()+Object.values(kn).map(k=>'<span class="mk">⚡'+esc(k)+'</span>').join("")+'</div><div class="mchips">'+ws.map((x,i)=>'<button class="wchip mw'+((x.lv?x.lv>=3:x.cw)?" st":"")+(x.nuc?" nucw":"")+'" data-mi="'+i+'">'+esc(x.w)+'</button>').join("")+'</div>';
     $("fMiniTop").onclick=()=>$("fText").scrollIntoView({behavior:"smooth",block:"center"});$("fMiniSub").onclick=()=>$("fText").scrollIntoView({behavior:"smooth",block:"center"});
     $("fMini").querySelectorAll("[data-mi]").forEach(b=>b.onclick=async()=>{const i=+b.dataset.mi;if(deepCtx&&deepCtx.x===S.ex&&deepCtx.c===idx)return abWord(i);const w=ws[i];unlock();stop();rapStop();await loadSrc(S.ex);for(const rt of [0.6,1]){await playRange(Math.max(0,w.s-0.03),w.e+0.05,rt);await sleep(300)}});
-    paintMini()}catch(e){}drawIdleLane();
+    paintMini()}catch(e){}drawIdleLane();try{wkRender($("fWeak"),S.ex,idx)}catch(e){}
   renderHints(ws);try{renderBP()}catch(e){}
   $("fText").querySelectorAll(".rw").forEach(s=>s.onclick=()=>{const i=+s.dataset.i;const k=fStuck.findIndex(z=>z.x===S.ex&&z.c===idx&&z.i===i);
     if(k>=0)fStuck.splice(k,1);else fStuck.push({x:S.ex,c:idx,i});fSave();renderFast()});
@@ -1059,6 +1075,51 @@ function bgRender(){document.querySelectorAll("#bgTabs button").forEach(b=>b.cla
     if($("qzYes")){$("qzYes").onclick=()=>mk(true);$("qzNo").onclick=()=>mk(false);$("qzCard").onclick=()=>{if(isT){BGV.view="map";BGV.theme=k.slice(2)}else{BGV.view="card";BGV.key=k}bgRender()}}}}
 $("bgBtn").onclick=()=>bgOpen("card");$("bgClose").onclick=bgCloseFn;
 document.querySelectorAll("#bgTabs button").forEach(b=>b.onclick=()=>{BGV.view=b.dataset.v;if(b.dataset.v==="card")BGV.key=BGV.key||S.ex;if(b.dataset.v==="quiz"){BGV.qz=null}bgRender()});
+/* ---------- 聞き取り弱点 ---------- */
+const WK_INT=[0,1,3,7,14,30];const wkDay=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
+function wkAll(){return S.weak||(S.weak={})}
+function wkPh(x,c){const ph=(CUE[x]||{})[c];const bw=(BEATS[x]||[])[c];if(!bw)return[];return ph&&ph.length?ph.map(([a,b])=>[a,b]):[[0,bw.length-1]]}
+function wkText(x,c,a,b){const bw=(BEATS[x]||[])[c]||[];return bw.slice(a,b+1).map(w=>w[0]).join(" ")}
+function wkRender(box,x,c){if(!box)return;const W=wkAll();const ps=wkPh(x,c);if(!ps.length){box.innerHTML="";return}
+  box.innerHTML='<span class="wl">👂 聞き取れなかったフレーズをタップ→弱点に登録（もう一度で解除）</span>'+ps.map(([a,b])=>{const id=x+"|"+c+"|"+a+"|"+b;return '<button class="wkc'+(W[id]?" on":"")+'" data-wk="'+esc(id)+'">'+esc(wkText(x,c,a,b))+'</button>'}).join("");
+  box.querySelectorAll("[data-wk]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const id=b.dataset.wk;const W=wkAll();
+    if(W[id])delete W[id];else{const [x2,c2,a2,b2]=id.split("|");W[id]={x:x2,c:+c2,a:+a2,b:+b2,lv:0,due:wkDay(),ok:0,ng:0,add:Date.now()}}
+    save();b.classList.toggle("on",!!W[id]);wkStat()})}
+function wkStat(){const W=wkAll(),d=wkDay();const all=Object.values(W).filter(w=>DATA[w.x]);const due=all.filter(w=>w.lv<5&&w.due<=d).length,done=all.filter(w=>w.lv>=5).length;
+  $("wkStat").textContent="登録 "+all.length+"｜今日 "+due+"｜卒業 "+done;return {all,due}}
+function wkTimes(w){const bw=(BEATS[w.x]||[])[w.c];const ch=(DATA[w.x]||[])[w.c];if(!bw||!ch)return null;return {s:Math.max(ch.s,bw[w.a][1]-0.07),e:Math.min(ch.e+0.05,bw[w.b][2]+0.08),cs:ch.s,ce:ch.e}}
+let wkTok=0;
+async function wkPlay(w,rate,ctx){const T=wkTimes(w);if(!T)return;unlock();stop();rapStop();try{fStopAll()}catch(e){}await loadSrc(w.x);await playRange(ctx?T.cs:T.s,ctx?T.ce:T.e,rate)}
+function wkKana(w){const hs=(HOT[w.x]||{})[String(w.c)]||[];const txt=wkText(w.x,w.c,w.a,w.b).toLowerCase();return hs.filter(h=>txt.indexOf(h.p.toLowerCase().split(" ")[0])>=0||h.p.toLowerCase().indexOf(txt.split(" ")[0])>=0)}
+function wkQueue(){const d=wkDay();return Object.entries(wkAll()).filter(([id,w])=>DATA[w.x]&&w.lv<5&&w.due<=d).sort((p,q)=>p[1].lv-q[1].lv||p[1].due-q[1].due).map(([id])=>id).slice(0,20)}
+function wkStart(){const q=wkQueue();if(!q.length){$("wkStage").innerHTML='<p class="small">今日の復習はない。各素材の「👂」で聞き取れなかったフレーズを登録しよう。</p>';return}
+  wkTok++;window.__wk={q,i:0,show:false,ok:0,n:q.length};wkShow(true)}
+function wkShow(autoplay){const S2=window.__wk;const st=$("wkStage");if(!S2)return;
+  if(S2.i>=S2.q.length){st.innerHTML='<div class="wkQ"><b>おわり</b>　○ '+S2.ok+' / '+S2.n+'<div class="small">×にしたフレーズは今日もう一度出る。</div><div class="wkBtns"><button id="wkAgain">続ける</button></div></div>';$("wkAgain").onclick=wkStart;wkStat();return}
+  const id=S2.q[S2.i],w=wkAll()[id];if(!w){S2.i++;return wkShow(true)}
+  const bw=BEATS[w.x][w.c];const ctx=bw.map((x,i)=>i>=w.a&&i<=w.b?'<b>'+esc(x[0])+'</b>':esc(x[0])).join(" ");const ks=wkKana(w);
+  st.innerHTML='<div class="wkQ"><div class="small">'+(S2.i+1)+' / '+S2.q.length+'　｜　'+esc(LBL(w.x))+'-'+(w.c+1)+'　｜　<span class="wkLv">Lv'+w.lv+'</span></div>'+
+   (S2.show?'<div class="wkBig">'+esc(wkText(w.x,w.c,w.a,w.b))+'</div>'+(ks.length?ks.map(h=>'<div class="small">⚡ '+esc(h.k)+'　'+esc(h.t)+'：'+esc(h.w)+'</div>').join(""):"")+'<div class="wkCtx">'+ctx+'</div><div class="small">'+esc(DATA[w.x][w.c].jp||"")+'</div>':'<div class="wkBig">？？？</div><div class="small">聞いて、何と言っているか頭の中で言えたら答えを見る</div>')+
+   '<div class="wkBtns"><button id="wkP1">▶ もう一回</button><button id="wkP2">🐢 0.75倍</button><button id="wkP3">▶ 前後つき</button></div>'+
+   (S2.show?'<div class="wkBtns"><button id="wkNg">× まだ</button><button id="wkOk" class="primary">○ 聞き取れた</button></div>':'<div class="wkBtns"><button id="wkSh" class="primary">答えを見る</button></div>')+'</div>';
+  $("wkP1").onclick=()=>wkPlay(w,1);$("wkP2").onclick=()=>wkPlay(w,0.75);$("wkP3").onclick=()=>wkPlay(w,1,true);
+  if($("wkSh"))$("wkSh").onclick=()=>{S2.show=true;wkShow(false);wkPlay(w,1)};
+  const grade=ok=>{const d=wkDay();if(ok){w.ok++;w.lv=Math.min(5,w.lv+1);w.due=d+WK_INT[w.lv];S2.ok++}else{w.ng++;w.lv=0;w.due=d;const q=S2.q;if(q.length-S2.i<6||q.slice(S2.i+1).indexOf(id)<0)q.splice(Math.min(q.length,S2.i+4),0,id)}
+    save();S2.i++;S2.show=false;wkShow(true);wkStat()};
+  if($("wkOk")){$("wkOk").onclick=()=>grade(true);$("wkNg").onclick=()=>grade(false)}
+  if(autoplay)wkPlay(w,1)}
+async function wkFlow(){const q=wkQueue();if(!q.length){$("wkStage").innerHTML='<p class="small">今日の復習はない。</p>';return}const my=++wkTok;window.__wk=null;
+  for(let k=0;k<q.length;k++){const w=wkAll()[q[k]];if(!w)continue;
+    $("wkStage").innerHTML='<div class="wkQ"><div class="small">流し聞き '+(k+1)+' / '+q.length+'　｜　'+esc(LBL(w.x))+'</div><div class="wkBig" id="wkFT">？？？</div><div class="wkBtns"><button id="wkStop">■ 止める</button></div></div>';$("wkStop").onclick=()=>{wkTok++;stop();$("wkStage").innerHTML=""};
+    for(const [rt,show] of [[0.75,false],[1,false],[1,false],[1,true]]){if(my!==wkTok)return;if(show)$("wkFT").textContent=wkText(w.x,w.c,w.a,w.b);await wkPlay(w,rt);await sleep(700)}
+    await sleep(500)}
+  if(my===wkTok)$("wkStage").innerHTML='<p class="small">流し聞きおわり。「復習（1問ずつ）」で○×をつけると間隔が延びる。</p>'}
+function wkList(){const W=wkAll();const by={};Object.entries(W).forEach(([id,w])=>{if(!DATA[w.x])return;(by[w.x]=by[w.x]||[]).push([id,w])});
+  const ks=Object.keys(by);if(!ks.length){$("wkStage").innerHTML='<p class="small">まだ登録がない。</p>';return}
+  $("wkStage").innerHTML=ks.map(x=>'<div class="small" style="margin-top:8px"><b>'+esc(LBL(x))+'</b></div>'+by[x].sort((p,q)=>p[1].c-q[1].c||p[1].a-q[1].a).map(([id,w])=>'<div class="wkItem"><span class="t">'+esc(wkText(w.x,w.c,w.a,w.b))+' <span class="wkLv">'+(w.lv>=5?"卒業":"Lv"+w.lv)+'・○'+w.ok+'×'+w.ng+'</span></span><button data-wp="'+esc(id)+'">▶</button><button data-wd="'+esc(id)+'">🗑</button></div>').join("")).join("");
+  $("wkStage").querySelectorAll("[data-wp]").forEach(b=>b.onclick=()=>wkPlay(wkAll()[b.dataset.wp],1));
+  $("wkStage").querySelectorAll("[data-wd]").forEach(b=>b.onclick=()=>{delete wkAll()[b.dataset.wd];save();wkList();wkStat();try{renderFast()}catch(e){}})}
+$("wkStart").onclick=wkStart;$("wkFlow").onclick=wkFlow;$("wkListBtn").onclick=wkList;setTimeout(()=>{try{wkStat()}catch(e){}},0);
 function fAfterUI(){document.querySelectorAll("#fAfterSeg button").forEach(b=>b.classList.toggle("on",b.dataset.a===(S.fAfter||"me")))}
 document.querySelectorAll("#fAfterSeg button").forEach(b=>b.onclick=()=>{S.fAfter=b.dataset.a;save();fAfterUI()});fAfterUI();
 $("fBoth").onclick=async()=>{unlock();stop();rapStop();const c=chunks[idx];await loadSrc(S.ex);setTimeout(laneFollow,30);await playRange(c.s,c.e,Math.min(3,+S.fastX||1.3));await sleep(300);if(meUrl){meEl.currentTime=0;meEl.play()}};
@@ -1272,7 +1333,7 @@ document.querySelectorAll("#idxSeg button").forEach(x=>x.classList.toggle("on",(
 bgUI();syncUI();selectEx(S.ex);renderIndex();renderMenu();
 
 }
-const APPV="2026-12-01a";
+const APPV="2026-12-09a";
 async function checkUpdate(){try{const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const s=await r.text();const m=s.match(/const APPV="([^"]+)"/);
   if(m&&m[1]!==APPV){const d=document.createElement("div");d.id="updBar";d.textContent="🔄 新しい版があります（タップで更新）";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#2e7d5b;color:#fff;text-align:center;padding:12px;font-weight:700";
     d.onclick=()=>location.replace(location.pathname+"?v="+Date.now());document.body.appendChild(d)}}catch(e){}}
